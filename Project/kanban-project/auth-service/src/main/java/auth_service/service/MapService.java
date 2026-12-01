@@ -1,14 +1,15 @@
+
 package auth_service.service;
 
 import auth_service.entity.AppUser;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 @Service
 public class MapService {
@@ -32,44 +33,40 @@ public class MapService {
 
     // FR5: Return a report sorted alphabetically by username.
     public Map<String, String> getSortedUserReport() {
-        Map<String, String> report = new TreeMap<>();
-
-        for (Map.Entry<String, AppUser> entry
-                : usersByUsername.entrySet()) {
-            AppUser user = entry.getValue();
-
-            report.put(
-                    entry.getKey(),
-                    "active=" + user.isActive()
-            );
-        }
-
-        return report;
+        return usersByUsername.entrySet()
+                .stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> "active=" + entry.getValue().isActive(),
+                        (existing, replacement) -> replacement,
+                        TreeMap::new
+                ));
     }
 
     // FR6: Count active and inactive users.
     public Map<String, Integer> getStatusCounts() {
-        Map<String, Integer> counts = new TreeMap<>();
-
-        for (AppUser user : usersByUsername.values()) {
-            String status = user.isActive() ? "Active" : "Inactive";
-            counts.merge(status, 1, Integer::sum);
-        }
-
-        return counts;
+        return usersByUsername.values()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        user -> user.isActive() ? "Active" : "Inactive",
+                        TreeMap::new,
+                        Collectors.summingInt(user -> 1)
+                ));
     }
 
     // Sort users by username, then email.
     public List<AppUser> getUsersSortedByUsernameThenEmail() {
-        List<AppUser> users = new ArrayList<>(usersByUsername.values());
-
-        users.sort(
-                Comparator.comparing(AppUser::getUsername)
-                        .thenComparing(
-                                AppUser::getEmail,
-                                Comparator.nullsLast(
-                                        Comparator.naturalOrder()))
-        );
+        List<AppUser> users = usersByUsername.values()
+                .stream()
+                .sorted(
+                        Comparator.comparing(AppUser::getUsername)
+                                .thenComparing(
+                                        AppUser::getEmail,
+                                        Comparator.nullsLast(
+                                                Comparator.naturalOrder())
+                                )
+                )
+                .collect(Collectors.toList());
 
         return List.copyOf(users);
     }
