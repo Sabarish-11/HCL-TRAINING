@@ -1,0 +1,7 @@
+Merge Conflict Demonstration
+Student Record Application - Resolved Version
+Version A: Student Record Application - Version A
+Version B: Student Record Application - Version B
+
+Resolution:
+Both branch changes were reviewed and combined manually.
