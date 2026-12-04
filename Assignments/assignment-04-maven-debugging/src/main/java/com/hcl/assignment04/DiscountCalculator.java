@@ -5,8 +5,7 @@ public class DiscountCalculator {
     public static double calculateDiscountedPrice(
             double originalPrice,
             double discountPercent) {
-
-        // Intentional logical defect for the debugging exercise.
+        
         double discountAmount = originalPrice * discountPercent / 100.0;
 
         return originalPrice - discountAmount;
