@@ -1,21 +1,21 @@
 package auth_service.entity;
 
 import jakarta.persistence.Entity;
-
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Entity
 public class AppUser extends BaseEntity {
 
-
     private String username;
     private String email;
     private String password;
-    private boolean active;
+
+    @Enumerated(EnumType.STRING)
+    private UserStatus status = UserStatus.PENDING;
 
     public AppUser() {
     }
-
-    
 
     public String getUsername() {
         return username;
@@ -40,11 +40,23 @@ public class AppUser extends BaseEntity {
     public void setPassword(String password) {
         this.password = password;
     }
+
+    public UserStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(UserStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("User status cannot be null");
+        }
+        this.status = status;
+    }
+
     public boolean isActive() {
-    return active;
+        return status == UserStatus.ACTIVE;
     }
 
     public void setActive(boolean active) {
-    this.active = active;
+        this.status = active ? UserStatus.ACTIVE : UserStatus.PENDING;
     }
 }
