@@ -1,5 +1,7 @@
+
 package auth_service.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -7,11 +9,17 @@ import jakarta.persistence.Enumerated;
 @Entity
 public class AppUser extends BaseEntity {
 
+    @Column(nullable = false, unique = true, length = 50)
     private String username;
+
+    @Column(nullable = false, unique = true)
     private String email;
+
+    @Column(nullable = false)
     private String password;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private UserStatus status = UserStatus.PENDING;
 
     public AppUser() {

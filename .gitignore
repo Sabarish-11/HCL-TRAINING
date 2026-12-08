@@ -12,3 +12,11 @@ Thumbs.db
 # Java build directories
 target/
 out/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+
+# Local configuration overrides
+application-local.properties
