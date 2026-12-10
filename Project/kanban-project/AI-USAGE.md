@@ -1,0 +1,566 @@
+\# AI Usage and Validation Log
+
+
+
+\## Day 23 — AI Integration (Modern Java + SQL)
+
+
+
+\*\*Project:\*\* Kanban Application  
+
+\*\*AI assistant:\*\* GitHub Copilot  
+
+\*\*Java:\*\* Java Streams API  
+
+\*\*Database:\*\* PostgreSQL  
+
+\*\*SQL tool:\*\* pgAdmin 4  
+
+
+
+\*\*Objective:\*\* Use AI assistance to review Java Stream implementations and SQL queries, identify logic errors, apply corrections, and validate the results against test cases and actual database records.
+
+
+
+\---
+
+
+
+\## 1. Java Stream Corrections
+
+
+
+\### Correction 1 — Handling duplicate keys with `Collectors.toMap()`
+
+
+
+\*\*Requirement:\*\* Count the number of users for each username, including duplicate usernames.
+
+
+
+\*\*Flawed implementation reviewed with Copilot:\*\*
+
+
+
+```java
+
+public Map<String, Long> countUsersByUsername() {
+
+&#x20;   return users.stream()
+
+&#x20;           .collect(Collectors.toMap(
+
+&#x20;                   AppUser::getUsername,
+
+&#x20;                   user -> 1L
+
+&#x20;           ));
+
+}
+
+```
+
+
+
+\*\*Problem identified:\*\*
+
+
+
+The two-argument `Collectors.toMap()` does not provide a merge function. When two users have the same username, it throws an `IllegalStateException` instead of combining their values.
+
+
+
+\*\*Corrected implementation:\*\*
+
+
+
+```java
+
+public Map<String, Long> countUsersByUsername() {
+
+&#x20;   return users.stream()
+
+&#x20;           .collect(Collectors.groupingBy(
+
+&#x20;                   AppUser::getUsername,
+
+&#x20;                   Collectors.counting()
+
+&#x20;           ));
+
+}
+
+```
+
+
+
+\*\*Validation scenario:\*\*
+
+
+
+\- Two users have the username `arun`.
+
+\- One user has the username `priya`.
+
+\- Expected result: `Map.of("arun", 2L, "priya", 1L)`.
+
+
+
+Copilot supplied a JUnit 5 test to demonstrate the duplicate-key failure in the original implementation and verify the corrected result.
+
+
+
+\*\*Validation status:\*\* Corrected implementation reviewed. Copilot supplied a JUnit test, but the project-specific test has not yet been executed.
+
+
+
+\*\*Evidence:\*\* `project-stream-correction-1-copilot.png`
+
+
+
+\---
+
+
+
+\### Correction 2 — Incorrect use of `distinct()`
+
+
+
+\*\*Requirement:\*\* Return the username of every inactive user. Duplicate usernames must remain in the result, and the original encounter order must be preserved.
+
+
+
+\*\*Flawed implementation reviewed with Copilot:\*\*
+
+
+
+```java
+
+public List<String> getInactiveUsernames() {
+
+&#x20;   return users.stream()
+
+&#x20;           .filter(user -> !user.isActive())
+
+&#x20;           .map(AppUser::getUsername)
+
+&#x20;           .distinct()
+
+&#x20;           .toList();
+
+}
+
+```
+
+
+
+\*\*Problem identified:\*\*
+
+
+
+The `distinct()` operation removes duplicate values. Because it is placed after `map()`, it removes duplicate usernames rather than preserving one entry for every inactive user.
+
+
+
+\*\*Corrected implementation:\*\*
+
+
+
+```java
+
+public List<String> getInactiveUsernames() {
+
+&#x20;   return users.stream()
+
+&#x20;           .filter(user -> !user.isActive())
+
+&#x20;           .map(AppUser::getUsername)
+
+&#x20;           .toList();
+
+}
+
+```
+
+
+
+\*\*Validation scenario:\*\*
+
+
+
+\- Two inactive users have the username `arun`.
+
+\- One active user has the username `priya`.
+
+\- Expected result: `List.of("arun", "arun")`.
+
+
+
+Copilot supplied a JUnit 5 test to verify that duplicate usernames are preserved, active users are excluded, and encounter order remains unchanged.
+
+
+
+\*\*Validation status:\*\* Corrected implementation reviewed. Copilot supplied a JUnit test, but the project-specific test has not yet been executed.
+
+
+
+\*\*Evidence:\*\* `project-stream-correction-2-copilot.png`
+
+
+
+\---
+
+
+
+\## 2. SQL Corrections
+
+
+
+\### Correction 1 — Incorrect placement of a LEFT JOIN filter
+
+
+
+\*\*Requirement:\*\* Return every project and count only tasks with status `IN\_PROGRESS`, including projects with zero matching tasks.
+
+
+
+\*\*Flawed query reviewed with Copilot:\*\*
+
+
+
+```sql
+
+SELECT
+
+&#x20;   p.project\_id,
+
+&#x20;   p.project\_name,
+
+&#x20;   COUNT(t.task\_id) AS in\_progress\_tasks
+
+FROM project AS p
+
+LEFT JOIN task AS t
+
+&#x20;   ON t.project\_id = p.project\_id
+
+WHERE t.status = 'IN\_PROGRESS'
+
+GROUP BY p.project\_id, p.project\_name
+
+ORDER BY p.project\_id;
+
+```
+
+
+
+\*\*Problem identified:\*\*
+
+
+
+The condition in the `WHERE` clause filters out rows where the task columns are NULL. Consequently, projects without matching `IN\_PROGRESS` tasks disappear, defeating the purpose of the `LEFT JOIN`.
+
+
+
+\*\*Corrected query:\*\*
+
+
+
+```sql
+
+SELECT
+
+&#x20;   p.project\_id,
+
+&#x20;   p.project\_name,
+
+&#x20;   COUNT(t.task\_id) AS in\_progress\_tasks
+
+FROM project AS p
+
+LEFT JOIN task AS t
+
+&#x20;   ON t.project\_id = p.project\_id
+
+&#x20;  AND t.status = 'IN\_PROGRESS'
+
+GROUP BY p.project\_id, p.project\_name
+
+ORDER BY p.project\_id;
+
+```
+
+
+
+\*\*Correction explained:\*\*
+
+
+
+Moving the status condition into the `ON` clause preserves all projects. Only matching `IN\_PROGRESS` tasks are included in the join. `COUNT(t.task\_id)` returns zero when no task matches.
+
+
+
+\*\*Validation against the Kanban database:\*\*
+
+
+
+| Project | Expected count | Actual count |
+
+|---|---:|---:|
+
+| Kanban Application | 1 | 1 |
+
+| E-Commerce Portal | 1 | 1 |
+
+| Learning Management System | 0 | 0 |
+
+
+
+\*\*Validation status:\*\* Corrected query executed successfully in pgAdmin. All three actual results matched the expected results.
+
+
+
+\*\*Evidence:\*\* `project-sql-correction-2-results.png`
+
+
+
+\---
+
+
+
+\### Correction 2 — Incorrect use of COUNT(\*) with LEFT JOIN
+
+
+
+\*\*Requirement:\*\* Return one row for every project membership, including users without assigned tasks. Count only tasks assigned to that user in the corresponding project.
+
+
+
+\*\*Flawed expression reviewed with Copilot:\*\*
+
+
+
+```sql
+
+COUNT(\*) AS total\_tasks\_assigned
+
+```
+
+
+
+\*\*Problem identified:\*\*
+
+
+
+A `LEFT JOIN` produces a NULL-extended row when no task matches a project membership. `COUNT(\*)` counts that row and incorrectly returns 1 for a membership without assigned tasks.
+
+
+
+\*\*Corrected expression:\*\*
+
+
+
+```sql
+
+COUNT(t.task\_id) AS total\_tasks\_assigned
+
+```
+
+
+
+\*\*Corrected query:\*\*
+
+
+
+```sql
+
+SELECT
+
+&#x20;   pm.project\_id,
+
+&#x20;   u.username,
+
+&#x20;   COUNT(t.task\_id) AS total\_tasks\_assigned,
+
+&#x20;   COALESCE(SUM(t.estimated\_hours), 0.00) AS total\_estimated\_hours
+
+FROM project\_member AS pm
+
+JOIN app\_user AS u
+
+&#x20;   ON u.user\_id = pm.user\_id
+
+LEFT JOIN task AS t
+
+&#x20;   ON t.project\_id = pm.project\_id
+
+&#x20;  AND t.assigned\_to = pm.user\_id
+
+GROUP BY pm.project\_id, pm.user\_id, u.username
+
+ORDER BY pm.project\_id, u.username;
+
+```
+
+
+
+\*\*Correction explained:\*\*
+
+
+
+`COUNT(t.task\_id)` ignores NULL task IDs and counts only actual matching tasks. The two join conditions ensure that a task is counted only for the correct project and assigned user. `COALESCE` displays zero estimated hours when no task matches.
+
+
+
+\*\*Validation against the Kanban database:\*\*
+
+
+
+\- Membership rows returned: 10
+
+\- Assigned tasks counted: 11
+
+\- Total estimated hours: 94.00
+
+\- Memberships with zero assigned tasks: 4
+
+\- Memberships without matching tasks correctly returned zero tasks and zero estimated hours.
+
+
+
+\*\*Validation status:\*\* Corrected query executed successfully in pgAdmin. All 10 rows and aggregate totals matched the actual database results.
+
+
+
+\*\*Evidence:\*\*
+
+\- `project-sql-count-correction-copilot.png`
+
+\- `project-sql-count-correction-results.png`
+
+
+
+\---
+
+
+
+\## 3. Additional AI Validation Finding
+
+
+
+\### Incorrect expected results for the member workload report
+
+
+
+Copilot generated a member workload SQL query with a correct join structure, but its predicted per-member results did not match the actual seed data.
+
+
+
+For Project 1, the discrepancy was:
+
+
+
+| User | Copilot prediction | Actual database result |
+
+|---|---|---|
+
+| rahul\_dev | 3 tasks / 20.00 hours | 2 tasks / 17.00 hours |
+
+| sneha\_test | 1 task / 10.00 hours | 2 tasks / 13.00 hours |
+
+
+
+The SQL query itself was correct. The error was in Copilot's predicted expected results.
+
+
+
+The actual totals were:
+
+
+
+\- 10 project memberships
+
+\- 11 assigned tasks
+
+\- 94.00 estimated hours
+
+
+
+\*\*Lesson:\*\* AI-generated expected results must be checked against the actual seed data and executed query output.
+
+
+
+\*\*Evidence:\*\* `project-sql-review-1-results.png`
+
+
+
+\---
+
+
+
+\## 4. Other AI Validation Exercises
+
+
+
+The following exercises were also generated or reviewed with Copilot and successfully validated:
+
+
+
+\- Three Java Stream exercises: product quantities, customer revenue, and high-value delivered orders. Maven test results: 3 tests passed, 0 failures, 0 errors.
+
+\- Three SQL reports using the Day 20 e-commerce practice database. All three outputs matched the expected results.
+
+\- A project-level SQL report using separate aggregate summaries for tasks, comments, and time logs. Actual results matched Copilot's expected results.
+
+
+
+These are recorded as successful validations, not corrections.
+
+
+
+\---
+
+
+
+\## 5. Lessons Learned
+
+
+
+1\. Use a merge-aware collector or `groupingBy()` when duplicate keys are possible.
+
+2\. Avoid `distinct()` when the requirement is to preserve duplicate values.
+
+3\. Place optional-side filters in a `LEFT JOIN` condition when unmatched parent records must remain.
+
+4\. Use `COUNT(non\_nullable\_child\_primary\_key)` rather than `COUNT(\*)` to count matching child records after a `LEFT JOIN`.
+
+5\. Aggregate independent one-to-many relationships separately to prevent join fan-out.
+
+6\. Validate AI-generated SQL with actual database rows and known expected totals.
+
+7\. Review generated Java code and tests instead of assuming AI output is correct.
+
+
+
+\---
+
+
+
+\## 6. Evidence Location
+
+
+
+All Day 23 evidence screenshots are stored in:
+
+
+
+`Daily\_Tasks/day-23-ai-integration-modern-java/evidence/`
+
+
+
+The screenshots document Copilot reviews, proposed Java corrections, SQL corrections, and actual pgAdmin query results.
+
+
+
+\*\*Final outcome:\*\* Two Java Stream corrections and two SQL corrections were identified and reviewed. Both corrected SQL queries were executed and validated against the Kanban database. The Java corrections were reviewed with Copilot and have proposed JUnit tests awaiting execution in the project.
+
