@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: task-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+info:
+  app:
+    name: Task Service
+    description: Task management microservice for the Kanban project
