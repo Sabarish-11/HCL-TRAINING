@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: spring-boot-fundamentals
+
+app:
+  name: spring-boot-fundamentals
+  welcome-message: Default environment
+  maximum-items: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,6 @@
+server:
+  port: 8081
+
+app:
+  welcome-message: Development environment
+  maximum-items: 10
