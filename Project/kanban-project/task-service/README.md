@@ -2,11 +2,20 @@
 
 ## Overview
 
-The Kanban Task Service is an independent Spring Boot microservice that provides the initial foundation for task-related functionality in the Kanban application.
+The Kanban Task Service is an independent Spring Boot microservice responsible for task management functionality in the Kanban application.
 
-This implementation establishes the service structure, REST API endpoints, environment-specific configuration, application health monitoring, and automated tests.
+The service provides:
+- Task creation, retrieval, replacement, partial updates, and deletion.
+- Task status and assignee updates.
+- Project-based task listing with pagination and status filtering.
+- In-memory task storage.
+- Optimistic locking using task version numbers.
+- Health and information endpoints.
+- Environment-specific configuration.
+- Spring Boot Actuator monitoring.
+- Automated controller and application tests.
 
-The service is designed to be extended with task management and database integration in subsequent development stages.
+Database persistence and authentication integration are planned for future development.
 
 ## Technology Stack
 
@@ -32,10 +41,22 @@ task-service/
 |   |-- main/
 |   |   |-- java/com/hcltraining/task/
 |   |   |   |-- controller/
-|   |   |   |   `-- TaskController.java
+|   |   |   |   |-- TaskController.java
+|   |   |   |   `-- TaskResourceController.java
 |   |   |   |-- dto/
 |   |   |   |   |-- TaskServiceHealthResponse.java
-|   |   |   |   `-- TaskServiceInfoResponse.java
+|   |   |   |   |-- TaskServiceInfoResponse.java
+|   |   |   |   |-- TaskRequest.java
+|   |   |   |   |-- TaskResponse.java
+|   |   |   |   |-- TaskUpdateRequest.java
+|   |   |   |   |-- TaskStatusUpdateRequest.java
+|   |   |   |   |-- TaskAssigneeUpdateRequest.java
+|   |   |   |   |-- TaskPageResponse.java
+|   |   |   |   `-- TaskMapper.java
+|   |   |   |-- model/
+|   |   |   |   |-- Task.java
+|   |   |   |   |-- TaskStatus.java
+|   |   |   |   `-- TaskPriority.java
 |   |   |   |-- service/
 |   |   |   |   `-- TaskService.java
 |   |   |   `-- TaskServiceApplication.java
@@ -47,6 +68,7 @@ task-service/
 |       `-- java/com/hcltraining/task/
 |           |-- TaskServiceApplicationTests.java
 |           |-- TaskControllerTests.java
+|           |-- TaskResourceControllerTests.java
 |           |-- TaskServiceDevProfileTests.java
 |           `-- TaskServiceProdProfileTests.java
 |-- mvnw
@@ -57,96 +79,268 @@ task-service/
 
 ## Application Architecture
 
-The service follows a layered architecture:
+The service follows a layered architecture.
 
 ### Controller Layer
 
-`TaskController.java`
+**TaskController.java**
+- Handles service health and information requests.
+- Exposes existing health and info endpoints.
 
-- Handles incoming HTTP requests.
-- Exposes task service health and information endpoints.
-- Delegates operations to the service layer.
+**TaskResourceController.java**
+- Exposes versioned task-management REST endpoints.
+- Handles path variables, query parameters, and JSON request bodies.
+- Returns appropriate HTTP status codes.
+- Delegates business operations to the service layer.
 
 ### Service Layer
 
-`TaskService.java`
-
-- Contains the service-level logic.
-- Provides service health information.
-- Retrieves the active Spring profile through Spring's Environment abstraction.
-- Uses constructor-based dependency injection.
+**TaskService.java**
+- Implements task creation and retrieval.
+- Handles replacement and partial updates.
+- Supports status and assignee changes.
+- Provides project-based filtering and pagination.
+- Maintains in-memory task storage.
+- Checks task versions to prevent stale updates.
 
 ### DTO Layer
 
-- `TaskServiceHealthResponse.java`
-- `TaskServiceInfoResponse.java`
+The DTO layer separates API request and response structures from the task model.
 
-Defines structured response objects returned by the REST API.
+- TaskRequest
+- TaskResponse
+- TaskUpdateRequest
+- TaskStatusUpdateRequest
+- TaskAssigneeUpdateRequest
+- TaskPageResponse
+- TaskMapper
+- TaskServiceHealthResponse
+- TaskServiceInfoResponse
 
-### Application Entry Point
+### Model Layer
 
-`TaskServiceApplication.java`
+**Task.java**
 
-Starts the Spring Boot application using `@SpringBootApplication`.
+Represents a task with:
+- ID
+- Project ID
+- Title
+- Description
+- Status
+- Priority
+- Assignee ID
+- Version
+
+**TaskStatus.java**
+- TODO
+- IN_PROGRESS
+- IN_REVIEW
+- DONE
+
+**TaskPriority.java**
+- LOW
+- MEDIUM
+- HIGH
+- URGENT
 
 ## REST API
 
-Base path: `/api/tasks`
+### Existing Service Endpoints
 
-| HTTP Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/tasks/health` | Returns Task Service status |
-| GET | `/api/tasks/info` | Returns service name and active profile |
+| HTTP Method | Endpoint | Description | Status |
+|---|---|---|---|
+| GET | `/api/tasks/health` | Service health | 200 OK |
+| GET | `/api/tasks/info` | Service information | 200 OK |
 
-### Health Endpoint
+### Task Management Endpoints
+
+Base path: `/api/v1`
+
+| HTTP Method | Endpoint | Description | Success Status |
+|---|---|---|---|
+| POST | `/projects/{projectId}/tasks` | Create a task | 201 Created |
+| GET | `/projects/{projectId}/tasks` | List project tasks | 200 OK |
+| GET | `/tasks/{taskId}` | Retrieve a task | 200 OK |
+| PUT | `/tasks/{taskId}` | Replace task details | 200 OK |
+| PATCH | `/tasks/{taskId}` | Partially update a task | 200 OK |
+| PATCH | `/tasks/{taskId}/status` | Update task status | 200 OK |
+| PATCH | `/tasks/{taskId}/assignee` | Update task assignee | 200 OK |
+| DELETE | `/tasks/{taskId}` | Delete a task | 204 No Content |
+
+### Create a Task
 
 Request:
 
 ```http
-GET /api/tasks/health
+POST /api/v1/projects/101/tasks
+Content-Type: application/json
+```
+
+Request body:
+
+```json
+{
+  "title": "Design login page",
+  "description": "Create login UI",
+  "priority": "HIGH"
+}
 ```
 
 Example response:
 
 ```json
 {
-  "serviceName": "task-service",
-  "status": "UP"
+  "id": 501,
+  "projectId": 101,
+  "title": "Design login page",
+  "description": "Create login UI",
+  "status": "TODO",
+  "priority": "HIGH",
+  "assigneeId": null,
+  "version": 0
 }
 ```
 
-### Information Endpoint
+The endpoint returns `201 Created` and a `Location` header pointing to the individual task resource.
+
+### List Project Tasks
 
 Request:
 
 ```http
-GET /api/tasks/info
+GET /api/v1/projects/101/tasks?status=TODO&page=0&size=10
 ```
 
-Example response when running with the development profile:
+Supported query parameters:
+
+| Parameter | Default | Description |
+|---|---|---|
+| status | No filter | Filter tasks by status |
+| page | 0 | Zero-based page number |
+| size | 10 | Number of records per page (maximum 100) |
+
+The response includes task records and pagination information.
+
+### Retrieve a Task
+
+```http
+GET /api/v1/tasks/501
+```
+
+Returns the task details when the task exists.
+
+### Replace a Task
+
+```http
+PUT /api/v1/tasks/501
+Content-Type: application/json
+```
 
 ```json
 {
-  "serviceName": "task-service",
-  "activeProfile": "dev"
+  "title": "Updated login page",
+  "description": "Create responsive login UI",
+  "status": "IN_PROGRESS",
+  "priority": "URGENT",
+  "version": 0
 }
 ```
 
-When no profile is explicitly activated, the response reports `default`.
+PUT replaces the task's editable details. The current version is required.
+
+### Partially Update a Task
+
+```http
+PATCH /api/v1/tasks/501
+Content-Type: application/json
+```
+
+```json
+{
+  "priority": "MEDIUM",
+  "version": 1
+}
+```
+
+Only supplied non-null fields are updated. The version is required.
+
+### Update Task Status
+
+```http
+PATCH /api/v1/tasks/501/status
+Content-Type: application/json
+```
+
+```json
+{
+  "status": "IN_PROGRESS",
+  "version": 2
+}
+```
+
+### Update Task Assignee
+
+```http
+PATCH /api/v1/tasks/501/assignee
+Content-Type: application/json
+```
+
+```json
+{
+  "assigneeId": 5,
+  "version": 3
+}
+```
+
+Set `assigneeId` to `null` to unassign a task.
+
+### Delete a Task
+
+```http
+DELETE /api/v1/tasks/501
+```
+
+Returns `204 No Content` when deletion succeeds.
+
+## HTTP Error Handling
+
+| Status | Meaning |
+|---|---|
+| 400 Bad Request | Invalid request or pagination input |
+| 404 Not Found | Requested task does not exist |
+| 409 Conflict | Supplied task version is outdated |
+
+## Optimistic Locking
+
+Each task contains a version field.
+
+- New tasks start at version 0.
+- Successful updates increment the version.
+- Update requests must supply the expected current version.
+- A stale version returns `409 Conflict`.
+
+This prevents older updates from silently overwriting newer changes.
+
+## Storage
+
+Tasks are currently stored in an in-memory `ConcurrentHashMap`.
+
+Task IDs are generated sequentially, starting at 501.
+
+Data is not persistent and will be lost when the application restarts.
+
+Database integration is intentionally deferred until the task-related database schema is established.
 
 ## Spring Boot Actuator
-
-The application exposes the following monitoring endpoints:
 
 | Endpoint | Purpose |
 |---|---|
 | `/actuator/health` | Reports application health |
 | `/actuator/info` | Provides application information |
 
-Only the `health` and `info` endpoints are exposed over HTTP.
+Only the health and info endpoints are exposed over HTTP.
 
-Health details are configured differently for each environment:
-
+Health details:
 - Development: Component health details are visible.
 - Production: Detailed component health information is hidden.
 
@@ -156,13 +350,11 @@ The application uses separate YAML configuration files.
 
 | Configuration | Server Port | Health Details |
 |---|---:|---|
-| `application.yaml` | 8080 by default | Hidden |
-| `application-dev.yaml` | 8083 | Visible |
-| `application-prod.yaml` | 8084 | Hidden |
+| application.yaml | 8080 | Hidden |
+| application-dev.yaml | 8083 | Visible |
+| application-prod.yaml | 8084 | Hidden |
 
 ### Run in Development
-
-From the Task Service directory:
 
 ```powershell
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
@@ -186,9 +378,7 @@ Application URL:
 http://localhost:8084
 ```
 
-### Verify the Endpoints
-
-Development example:
+### Verify Health Endpoints
 
 ```powershell
 Invoke-RestMethod http://localhost:8083/api/tasks/health
@@ -196,25 +386,18 @@ Invoke-RestMethod http://localhost:8083/api/tasks/info
 Invoke-RestMethod http://localhost:8083/actuator/health
 ```
 
-Production example:
-
-```powershell
-Invoke-RestMethod http://localhost:8084/api/tasks/health
-Invoke-RestMethod http://localhost:8084/api/tasks/info
-Invoke-RestMethod http://localhost:8084/actuator/health
-```
-
 ## Automated Testing
 
-The project includes four test classes covering application startup, REST API behavior, and environment-specific configuration.
+The project includes five test classes.
 
 | Test Class | Test Cases |
 |---|---:|
-| `TaskServiceApplicationTests` | 1 |
-| `TaskControllerTests` | 2 |
-| `TaskServiceDevProfileTests` | 3 |
-| `TaskServiceProdProfileTests` | 3 |
-| **Total** | **9** |
+| TaskServiceApplicationTests | 1 |
+| TaskControllerTests | 2 |
+| TaskResourceControllerTests | 1 |
+| TaskServiceDevProfileTests | 3 |
+| TaskServiceProdProfileTests | 3 |
+| **Total** | **10** |
 
 ### Run Tests
 
@@ -224,13 +407,13 @@ The project includes four test classes covering application startup, REST API be
 
 ### Verified Test Results
 
-- Tests run: 9
+- Tests run: 10
 - Failures: 0
 - Errors: 0
 - Skipped: 0
 - Build result: SUCCESS
 
-Both development and production configurations have also been verified by running the application and checking their respective endpoints.
+The task-management workflow test covers creation, listing, retrieval, replacement, partial updates, status updates, assignee updates, stale-version conflict handling, and deletion.
 
 ## Build the Application
 
@@ -244,25 +427,27 @@ The generated JAR file is created under the `target` directory.
 
 ## Current Implementation Scope
 
-Implemented:
+### Implemented
 
-- Spring Boot application setup.
-- Independent Task Service structure.
-- REST controller and service layers.
-- Response DTOs.
-- Constructor-based dependency injection.
+- Spring Boot microservice setup.
+- Task model and enums.
+- Request and response DTO records.
+- DTO mapping.
+- Eight versioned task-management endpoints.
+- In-memory task storage.
+- Project task filtering and pagination.
+- Optimistic locking.
+- Existing health and info endpoints.
 - Development and production profiles.
-- Actuator health and info endpoints.
+- Actuator monitoring.
 - Automated application, controller, and profile tests.
 
-Planned for future development:
+### Planned for Future Development
 
-- Task domain entity and repository.
-- Database integration and persistence.
-- Task creation, retrieval, updating, and deletion.
-- Integration with the Kanban project and authentication service.
-
-Database integration is intentionally deferred until the task-related database schema is established.
+- Database persistence and repository layer.
+- Authentication and authorization integration.
+- Integration with other Kanban services.
+- Additional request validation and test coverage.
 
 ## Kanban Project Integration
 
@@ -272,6 +457,6 @@ Task Service is located inside:
 Project/kanban-project/task-service/
 ```
 
-It is maintained independently from the existing Auth Service and currently runs without a database connection.
+It is maintained independently from the Auth Service and currently runs without a database connection.
 
-The service provides the foundation for implementing task management functionality in the Kanban application.
+The service provides the first task-management API implementation for the Kanban application.
