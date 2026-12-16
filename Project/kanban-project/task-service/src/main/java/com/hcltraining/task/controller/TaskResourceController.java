@@ -9,7 +9,12 @@ import com.hcltraining.task.dto.TaskStatusUpdateRequest;
 import com.hcltraining.task.dto.TaskUpdateRequest;
 import com.hcltraining.task.model.TaskStatus;
 import com.hcltraining.task.service.TaskService;
+import com.hcltraining.task.validation.FullReplacement;
+import com.hcltraining.task.validation.PartialUpdate;
+import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -28,7 +33,7 @@ public class TaskResourceController {
     @PostMapping("/projects/{projectId}/tasks")
     public ResponseEntity<TaskResponse> createTask(
             @PathVariable Long projectId,
-            @RequestBody TaskRequest request
+            @Valid @RequestBody TaskRequest request
     ) {
         TaskResponse createdTask =
                 taskService.createTask(projectId, request);
@@ -69,6 +74,7 @@ public class TaskResourceController {
     @PutMapping("/tasks/{taskId}")
     public TaskResponse replaceTask(
             @PathVariable Long taskId,
+            @Validated({Default.class, FullReplacement.class})
             @RequestBody TaskUpdateRequest request
     ) {
         return taskService.replaceTask(taskId, request);
@@ -77,6 +83,7 @@ public class TaskResourceController {
     @PatchMapping("/tasks/{taskId}")
     public TaskResponse partiallyUpdateTask(
             @PathVariable Long taskId,
+            @Validated({Default.class, PartialUpdate.class})
             @RequestBody TaskUpdateRequest request
     ) {
         return taskService.partiallyUpdateTask(taskId, request);
@@ -85,7 +92,7 @@ public class TaskResourceController {
     @PatchMapping("/tasks/{taskId}/status")
     public TaskResponse updateTaskStatus(
             @PathVariable Long taskId,
-            @RequestBody TaskStatusUpdateRequest request
+            @Valid @RequestBody TaskStatusUpdateRequest request
     ) {
         return taskService.updateTaskStatus(taskId, request);
     }
@@ -93,7 +100,7 @@ public class TaskResourceController {
     @PatchMapping("/tasks/{taskId}/assignee")
     public TaskResponse updateTaskAssignee(
             @PathVariable Long taskId,
-            @RequestBody TaskAssigneeUpdateRequest request
+            @Valid @RequestBody TaskAssigneeUpdateRequest request
     ) {
         return taskService.updateTaskAssignee(taskId, request);
     }

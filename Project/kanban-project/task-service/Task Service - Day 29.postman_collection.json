@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Kanban Task Service - Day 29",
-    "description": "REST API collection covering task CRUD, nested project resources, partial updates, status and assignee updates, and optimistic locking.",
+    "name": "Kanban Task Service - Day 30 Validation",
+    "description": "Task CRUD, validation ProblemDetail responses, partial PATCH rules, nested resources, status updates, and optimistic locking.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -175,26 +175,62 @@
       }]
     },
     {
-      "name": "09 - Delete Task",
-      "request": {
-        "method": "DELETE",
-        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
-      },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "pm.test('Task deleted successfully', function () { pm.response.to.have.status(204); });"
-          ]
-        }
-      }]
+      "name": "10 - Invalid Task Create (Blank Title)",
+      "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/problem+json"}],"body":{"mode":"raw","raw":"{\n  \"title\": \"  \",\n  \"description\": \"Create login UI\",\n  \"priority\": \"HIGH\"\n}"},"url":"{{baseUrl}}/api/v1/projects/{{projectId}}/tasks"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Blank title returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('ProblemDetail includes title field error', function () { pm.expect(body.status).to.eql(400); pm.expect(body.fieldErrors.some(e => e.field === 'title')).to.be.true; });"]}}]
+    },
+    {
+      "name": "11 - Invalid Full Replacement (PUT)",
+      "request": {"method":"PUT","header":[{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/problem+json"}],"body":{"mode":"raw","raw":"{\n  \"title\": \"  \",\n  \"version\": {{version}}\n}"},"url":"{{baseUrl}}/api/v1/tasks/{{taskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Incomplete PUT returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('PUT errors identify required fields', function () { pm.expect(body.fieldErrors.some(e => e.field === 'title')).to.be.true; pm.expect(body.fieldErrors.some(e => e.field === 'status')).to.be.true; });"]}}]
+    },
+    {
+      "name": "12 - Invalid Partial PATCH Field",
+      "request": {"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/problem+json"}],"body":{"mode":"raw","raw":"{\n  \"title\": \"   \",\n  \"version\": {{version}}\n}"},"url":"{{baseUrl}}/api/v1/tasks/{{taskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Blank supplied PATCH title returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('PATCH error identifies title', function () { pm.expect(body.fieldErrors.some(e => e.field === 'title')).to.be.true; });"]}}]
+    },
+    {
+      "name": "13 - Custom Rule: PATCH Requires an Editable Field",
+      "request": {"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/problem+json"}],"body":{"mode":"raw","raw":"{\n  \"version\": {{version}}\n}"},"url":"{{baseUrl}}/api/v1/tasks/{{taskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('PATCH with no editable task field returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('Custom validation error identifies the request', function () { pm.expect(body.fieldErrors.some(e => e.field === 'request')).to.be.true; });"]}}]
+    },
+    {
+      "name": "13a - Create Reproducible PATCH Baseline",
+      "request": {"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"title\": \"Prepare Kanban PATCH\",\n  \"description\": \"Initial PATCH setup\",\n  \"priority\": \"MEDIUM\"\n}"},"url":"{{baseUrl}}/api/v1/projects/{{projectId}}/tasks"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('PATCH baseline task is created', function () { pm.response.to.have.status(201); });","const data = pm.response.json();","pm.test('Baseline starts at MEDIUM and version 0', function () { pm.expect(data.priority).to.eql('MEDIUM'); pm.expect(data.version).to.eql(0); });","pm.collectionVariables.set('patchTaskId', data.id);","pm.collectionVariables.set('patchVersion', data.version);"]}}]
+    },
+    {
+      "name": "13b - Set PATCH Baseline to MEDIUM Version 1",
+      "request": {"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"title\": \"Design login page\",\n  \"description\": \"Create login UI\",\n  \"version\": {{patchVersion}}\n}"},"url":"{{baseUrl}}/api/v1/tasks/{{patchTaskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('PATCH baseline advances to version 1', function () { pm.response.to.have.status(200); });","const data = pm.response.json();","pm.test('Before state is MEDIUM/version 1 with expected text', function () { pm.expect(data.priority).to.eql('MEDIUM'); pm.expect(data.version).to.eql(1); pm.expect(data.title).to.eql('Design login page'); pm.expect(data.description).to.eql('Create login UI'); });","pm.collectionVariables.set('patchVersion', data.version);"]}}]
+    },
+    {
+      "name": "14 - Valid Partial PATCH Preserves Omitted Fields",
+      "request": {"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"priority\": \"LOW\",\n  \"version\": {{patchVersion}}\n}"},"url":"{{baseUrl}}/api/v1/tasks/{{patchTaskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Partial PATCH succeeds', function () { pm.response.to.have.status(200); });","const data = pm.response.json();","pm.test('Priority changes to LOW; text fields remain unchanged', function () { pm.expect(data.priority).to.eql('LOW'); pm.expect(data.version).to.eql(2); pm.expect(data.title).to.eql('Design login page'); pm.expect(data.description).to.eql('Create login UI'); });","pm.collectionVariables.set('patchVersion', data.version);"]}}]
+    },
+    {
+      "name": "15 - Missing Task Not Found",
+      "request": {"method":"GET","header":[{"key":"Accept","value":"application/problem+json"}],"url":"{{baseUrl}}/api/v1/tasks/999999"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Missing task remains 404', function () { pm.response.to.have.status(404); });","pm.test('404 is ProblemDetail', function () { pm.expect(pm.response.json().status).to.eql(404); });"]}}]
+    },
+    {
+      "name": "16 - Stale Version Conflict",
+      "request": {"method":"PATCH","header":[{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/problem+json"}],"body":{"mode":"raw","raw":"{\n  \"priority\": \"URGENT\",\n  \"version\": 0\n}"},"url":"{{baseUrl}}/api/v1/tasks/{{taskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Stale task version remains 409', function () { pm.response.to.have.status(409); });","pm.test('409 ProblemDetail status is preserved', function () { pm.expect(pm.response.json().status).to.eql(409); });"]}}]
+    },
+    {
+      "name": "17 - Delete Task",
+      "request": {"method":"DELETE","url":"{{baseUrl}}/api/v1/tasks/{{taskId}}"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Task deleted successfully', function () { pm.response.to.have.status(204); });"]}}]
     }
   ],
   "variable": [
     {"key": "baseUrl", "value": "http://localhost:8083"},
     {"key": "projectId", "value": "101"},
     {"key": "taskId", "value": ""},
-    {"key": "version", "value": "0"}
+    {"key": "version", "value": "0"},
+    {"key": "patchTaskId", "value": ""},
+    {"key": "patchVersion", "value": "0"}
   ]
 }

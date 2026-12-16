@@ -399,7 +399,7 @@ The application uses separate YAML configuration files.
 
 | Configuration | Server Port | Health Details |
 |---|---:|---|
-| application.yaml | 8080 | Hidden |
+| application.yaml | 8083 | Hidden |
 | application-dev.yaml | 8083 | Visible |
 | application-prod.yaml | 8084 | Hidden |
 
@@ -446,7 +446,8 @@ The project includes five test classes.
 | TaskResourceControllerTests | 1 |
 | TaskServiceDevProfileTests | 3 |
 | TaskServiceProdProfileTests | 3 |
-| **Total** | **10** |
+| TaskValidationControllerTests | 6 |
+| **Total** | **16** |
 
 ### Run Tests
 
@@ -456,7 +457,7 @@ The project includes five test classes.
 
 ### Verified Test Results
 
-- Tests run: 10
+- Tests run: 16
 - Failures: 0
 - Errors: 0
 - Skipped: 0
@@ -476,6 +477,9 @@ The task-management workflow test covers:
 - Task assignee updates.
 - Stale-version conflict handling.
 - Task deletion.
+- Bean Validation for create, PUT, PATCH, status, and assignee request DTOs.
+- ProblemDetail validation, not-found, and version-conflict responses.
+- PATCH-specific validation that preserves optional fields and requires at least one editable field.
 
 ## Build the Application
 
@@ -506,13 +510,15 @@ The generated JAR file is created under the `target` directory.
 - Development and production profiles.
 - Actuator monitoring.
 - Automated application, controller, and profile tests.
+- Jakarta Bean Validation and centralized ProblemDetail error handling.
+- Custom `@ValidTaskPatch` rule mirroring the existing no-empty-update service invariant.
 
 ### Planned for Future Development
 
 - Database persistence and repository layer.
 - Authentication and authorization integration.
 - Integration with other Kanban services.
-- Additional request validation and test coverage.
+- Further business-specific validations as additional domain rules are introduced.
 
 ## Kanban Project Integration
 
@@ -535,3 +541,39 @@ As part of RESTful API Development Part 2:
 - Verified partial updates preserve fields that are not supplied.
 - Extended controller integration tests.
 - Verified all 10 automated tests pass successfully.
+
+## Day 30 Updates
+
+- Added Jakarta Bean Validation constraints to all task request DTOs.
+- Used validation groups to require complete PUT fields while keeping PATCH properties optional.
+- Added `@ValidTaskPatch`, requiring at least one editable field in a general PATCH. This formalizes the existing service rule; the version field alone does not count as an update.
+- Added centralized ProblemDetail responses with field-level errors for validation failures.
+- Preserved 400 invalid-request, 404 missing-task, and 409 stale-version semantics.
+- Set the default service port to 8083, matching the Day 30 Postman collection. The `dev` profile also uses 8083 and `prod` remains on 8084.
+- Extended controller coverage and verified all 16 tests pass.
+- Extended the existing Postman collection with validation, custom-rule, partial-update, not-found, and stale-version scenarios.
+
+### Day 30 validation examples
+
+Validation errors use the `application/problem+json` media type and include a `fieldErrors` array:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Request validation failed",
+  "status": 400,
+  "detail": "One or more request fields are invalid.",
+  "instance": "/api/v1/projects/101/tasks",
+  "fieldErrors": [
+    { "field": "title", "message": "Task title is required" }
+  ]
+}
+```
+
+Missing tasks return 404 ProblemDetail. A stale task version remains 409 Conflict; its ProblemDetail reports the current version without exposing internal exception details.
+
+The Day 30 evidence checklist and screenshots are located at:
+
+```text
+Daily_Tasks/day-30-validation-error-handling/evidence/
+```
