@@ -6,12 +6,14 @@ import com.hcltraining.task.validation.FullReplacement;
 import com.hcltraining.task.validation.PartialUpdate;
 import com.hcltraining.task.validation.ValidTaskPatch;
 import jakarta.validation.constraints.NotBlank;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 @ValidTaskPatch(groups = PartialUpdate.class)
+@Schema(description="PUT replacement requires title, description, status and priority. PATCH accepts selected fields. Both require the current version.", example="{\"title\":\"Updated login page\",\"description\":\"Responsive login UI\",\"status\":\"IN_PROGRESS\",\"priority\":\"URGENT\",\"version\":0}")
 public record TaskUpdateRequest(
         @NotBlank(message = "Task title is required for PUT", groups = FullReplacement.class)
         @Pattern(regexp = ".*\\S.*", message = "Task title cannot be blank when supplied")

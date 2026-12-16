@@ -2,6 +2,10 @@ spring:
   application:
     name: task-service
 
+springdoc:
+  api-docs:
+    version: OPENAPI_3_0
+
 server:
   port: 8083
 
