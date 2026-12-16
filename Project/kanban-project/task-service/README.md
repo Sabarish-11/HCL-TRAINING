@@ -1,3 +1,4 @@
+
 # Kanban Task Service
 
 ## Overview
@@ -8,6 +9,8 @@ The service provides:
 - Task creation, retrieval, replacement, partial updates, and deletion.
 - Task status and assignee updates.
 - Project-based task listing with pagination and status filtering.
+- Nested project-based task retrieval.
+- Project ownership validation for nested task resources.
 - In-memory task storage.
 - Optimistic locking using task version numbers.
 - Health and information endpoints.
@@ -90,6 +93,7 @@ The service follows a layered architecture.
 **TaskResourceController.java**
 - Exposes versioned task-management REST endpoints.
 - Handles path variables, query parameters, and JSON request bodies.
+- Supports nested project task retrieval.
 - Returns appropriate HTTP status codes.
 - Delegates business operations to the service layer.
 
@@ -100,6 +104,8 @@ The service follows a layered architecture.
 - Handles replacement and partial updates.
 - Supports status and assignee changes.
 - Provides project-based filtering and pagination.
+- Retrieves individual tasks within their parent projects.
+- Validates project ownership for nested task retrieval.
 - Maintains in-memory task storage.
 - Checks task versions to prevent stale updates.
 
@@ -160,6 +166,7 @@ Base path: `/api/v1`
 |---|---|---|---|
 | POST | `/projects/{projectId}/tasks` | Create a task | 201 Created |
 | GET | `/projects/{projectId}/tasks` | List project tasks | 200 OK |
+| GET | `/projects/{projectId}/tasks/{taskId}` | Retrieve a task within a project | 200 OK |
 | GET | `/tasks/{taskId}` | Retrieve a task | 200 OK |
 | PUT | `/tasks/{taskId}` | Replace task details | 200 OK |
 | PATCH | `/tasks/{taskId}` | Partially update a task | 200 OK |
@@ -221,7 +228,21 @@ Supported query parameters:
 
 The response includes task records and pagination information.
 
+### Retrieve a Task Within a Project
+
+Request:
+
+```http
+GET /api/v1/projects/101/tasks/501
+```
+
+Retrieves a task only when it belongs to the specified project.
+
+If the task does not exist or belongs to another project, the endpoint returns `404 Not Found`.
+
 ### Retrieve a Task
+
+Request:
 
 ```http
 GET /api/v1/tasks/501
@@ -231,10 +252,14 @@ Returns the task details when the task exists.
 
 ### Replace a Task
 
+Request:
+
 ```http
 PUT /api/v1/tasks/501
 Content-Type: application/json
 ```
+
+Request body:
 
 ```json
 {
@@ -248,12 +273,18 @@ Content-Type: application/json
 
 PUT replaces the task's editable details. The current version is required.
 
+All editable fields must be provided.
+
 ### Partially Update a Task
+
+Request:
 
 ```http
 PATCH /api/v1/tasks/501
 Content-Type: application/json
 ```
+
+Request body:
 
 ```json
 {
@@ -262,14 +293,22 @@ Content-Type: application/json
 }
 ```
 
-Only supplied non-null fields are updated. The version is required.
+PATCH updates only the supplied non-null fields.
+
+Fields omitted from the request retain their existing values. The version is required to prevent stale updates.
+
+A successful partial update increments the task version.
 
 ### Update Task Status
+
+Request:
 
 ```http
 PATCH /api/v1/tasks/501/status
 Content-Type: application/json
 ```
+
+Request body:
 
 ```json
 {
@@ -278,12 +317,18 @@ Content-Type: application/json
 }
 ```
 
+Updates the task status and increments its version.
+
 ### Update Task Assignee
+
+Request:
 
 ```http
 PATCH /api/v1/tasks/501/assignee
 Content-Type: application/json
 ```
+
+Request body:
 
 ```json
 {
@@ -292,9 +337,13 @@ Content-Type: application/json
 }
 ```
 
+Updates the task assignee.
+
 Set `assigneeId` to `null` to unassign a task.
 
 ### Delete a Task
+
+Request:
 
 ```http
 DELETE /api/v1/tasks/501
@@ -306,8 +355,8 @@ Returns `204 No Content` when deletion succeeds.
 
 | Status | Meaning |
 |---|---|
-| 400 Bad Request | Invalid request or pagination input |
-| 404 Not Found | Requested task does not exist |
+| 400 Bad Request | Invalid request, task ID, project ID, or pagination input |
+| 404 Not Found | Requested task does not exist or does not belong to the specified project |
 | 409 Conflict | Supplied task version is outdated |
 
 ## Optimistic Locking
@@ -413,7 +462,20 @@ The project includes five test classes.
 - Skipped: 0
 - Build result: SUCCESS
 
-The task-management workflow test covers creation, listing, retrieval, replacement, partial updates, status updates, assignee updates, stale-version conflict handling, and deletion.
+The task-management workflow test covers:
+
+- Task creation.
+- Project-based task listing.
+- Individual task retrieval.
+- Nested project task retrieval.
+- Project ownership validation.
+- Full task replacement.
+- PATCH partial updates.
+- Verification that omitted PATCH fields remain unchanged.
+- Task status updates.
+- Task assignee updates.
+- Stale-version conflict handling.
+- Task deletion.
 
 ## Build the Application
 
@@ -433,9 +495,12 @@ The generated JAR file is created under the `target` directory.
 - Task model and enums.
 - Request and response DTO records.
 - DTO mapping.
-- Eight versioned task-management endpoints.
+- Nine versioned task-management endpoints.
+- Nested project task retrieval.
+- Project ownership validation.
 - In-memory task storage.
 - Project task filtering and pagination.
+- Full and partial task updates.
 - Optimistic locking.
 - Existing health and info endpoints.
 - Development and production profiles.
@@ -460,3 +525,13 @@ Project/kanban-project/task-service/
 It is maintained independently from the Auth Service and currently runs without a database connection.
 
 The service provides the first task-management API implementation for the Kanban application.
+
+## Day 29 Updates
+
+As part of RESTful API Development Part 2:
+
+- Added nested project task retrieval.
+- Added project ownership validation for nested task retrieval.
+- Verified partial updates preserve fields that are not supplied.
+- Extended controller integration tests.
+- Verified all 10 automated tests pass successfully.

@@ -1,3 +1,4 @@
+
 package com.hcltraining.task;
 
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,19 @@ class TaskResourceControllerTests {
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(taskId));
 
+        // Nested resource retrieval.
+        mockMvc.perform(get(
+                        "/api/v1/projects/101/tasks/{taskId}", taskId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(taskId))
+                .andExpect(jsonPath("$.projectId").value(101))
+                .andExpect(jsonPath("$.title").value("Design login page"));
+
+        // A task must not be accessible through a different project.
+        mockMvc.perform(get(
+                        "/api/v1/projects/202/tasks/{taskId}", taskId))
+                .andExpect(status().isNotFound());
+
         mockMvc.perform(get("/api/v1/tasks/{taskId}", taskId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Design login page"));
@@ -72,8 +86,12 @@ class TaskResourceControllerTests {
                         .content(replaceRequest))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Design updated login page"))
+                .andExpect(jsonPath("$.description").value("Create responsive login UI"))
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.priority").value("URGENT"))
                 .andExpect(jsonPath("$.version").value(1));
 
+        // PATCH changes priority only; other fields must remain unchanged.
         String patchRequest = """
                 {
                     "priority": "MEDIUM",
@@ -85,6 +103,9 @@ class TaskResourceControllerTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patchRequest))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Design updated login page"))
+                .andExpect(jsonPath("$.description").value("Create responsive login UI"))
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
                 .andExpect(jsonPath("$.priority").value("MEDIUM"))
                 .andExpect(jsonPath("$.version").value(2));
 
@@ -132,6 +153,10 @@ class TaskResourceControllerTests {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/tasks/{taskId}", taskId))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get(
+                        "/api/v1/projects/101/tasks/{taskId}", taskId))
                 .andExpect(status().isNotFound());
     }
 }

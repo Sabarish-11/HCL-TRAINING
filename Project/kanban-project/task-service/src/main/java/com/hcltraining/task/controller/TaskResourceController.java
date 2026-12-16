@@ -1,3 +1,4 @@
+
 package com.hcltraining.task.controller;
 
 import com.hcltraining.task.dto.TaskAssigneeUpdateRequest;
@@ -33,7 +34,8 @@ public class TaskResourceController {
                 taskService.createTask(projectId, request);
 
         URI location = ServletUriComponentsBuilder
-                .fromCurrentContextPath().path("/api/v1/tasks/{taskId}")
+                .fromCurrentContextPath()
+                .path("/api/v1/tasks/{taskId}")
                 .buildAndExpand(createdTask.id())
                 .toUri();
 
@@ -48,6 +50,15 @@ public class TaskResourceController {
             @RequestParam(defaultValue = "10") int size
     ) {
         return taskService.getProjectTasks(projectId, status, page, size);
+    }
+
+    // Retrieve one task belonging to a specific project.
+    @GetMapping("/projects/{projectId}/tasks/{taskId}")
+    public TaskResponse getProjectTask(
+            @PathVariable Long projectId,
+            @PathVariable Long taskId
+    ) {
+        return taskService.getProjectTask(projectId, taskId);
     }
 
     @GetMapping("/tasks/{taskId}")

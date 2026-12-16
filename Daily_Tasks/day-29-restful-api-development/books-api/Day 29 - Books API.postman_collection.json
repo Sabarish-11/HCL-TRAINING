@@ -1,0 +1,152 @@
+{
+  "info": {
+    "name": "Day 29 - Books API",
+    "description": "Books API with JSON/XML content negotiation, PATCH partial updates, and nested author resources.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Book",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Java Programming\",\n  \"author\": \"James Gosling\",\n  \"isbn\": \"9780134685991\",\n  \"price\": 599.00\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/books"
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get All Books - JSON",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books"
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get All Books - XML",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/xml" }
+        ],
+        "url": "{{baseUrl}}/api/books"
+      },
+      "response": []
+    },
+    {
+      "name": "4. Search Books",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books?title=Java"
+      },
+      "response": []
+    },
+    {
+      "name": "5. Get Book by ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "6. Update Book - PUT",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Java Programming - Updated Edition\",\n  \"author\": \"James Gosling\",\n  \"isbn\": \"9780134685991\",\n  \"price\": 649.00\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "7. Partial Update Book - PATCH",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price\": 699.00\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "8. Get All Authors",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/authors"
+      },
+      "response": []
+    },
+    {
+      "name": "9. Get Books by Author ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/authors/1/books"
+      },
+      "response": []
+    },
+    {
+      "name": "10. Delete Book",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "11. Verify Deleted Book",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    }
+  ]
+}

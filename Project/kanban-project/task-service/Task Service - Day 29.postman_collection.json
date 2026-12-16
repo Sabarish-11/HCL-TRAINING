@@ -1,0 +1,200 @@
+{
+  "info": {
+    "name": "Kanban Task Service - Day 29",
+    "description": "REST API collection covering task CRUD, nested project resources, partial updates, status and assignee updates, and optimistic locking.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Create Task",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Design login page\",\n  \"description\": \"Create login UI\",\n  \"priority\": \"HIGH\"\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/tasks"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Task created with 201', function () { pm.response.to.have.status(201); });",
+            "const data = pm.response.json();",
+            "pm.collectionVariables.set('taskId', data.id);",
+            "pm.collectionVariables.set('version', data.version);",
+            "pm.test('Task ID and initial version saved', function () { pm.expect(data.id).to.exist; pm.expect(data.version).to.eql(0); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "02 - List Project Tasks",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/tasks?page=0&size=10"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Project tasks retrieved', function () { pm.response.to.have.status(200); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "03 - Get Task Within Project (Nested Resource)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects/{{projectId}}/tasks/{{taskId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Nested project task retrieved', function () { pm.response.to.have.status(200); });",
+            "const data = pm.response.json();",
+            "pm.test('Task belongs to requested project', function () { pm.expect(data.projectId).to.eql(Number(pm.collectionVariables.get('projectId'))); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "04 - Get Task By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Task retrieved by ID', function () { pm.response.to.have.status(200); });"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "05 - Replace Task (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Updated login page\",\n  \"description\": \"Create responsive login UI\",\n  \"status\": \"IN_PROGRESS\",\n  \"priority\": \"URGENT\",\n  \"version\": {{version}}\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Task replaced successfully', function () { pm.response.to.have.status(200); });",
+            "const data = pm.response.json();",
+            "pm.collectionVariables.set('version', data.version);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "06 - Partial Update Task (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"priority\": \"MEDIUM\",\n  \"version\": {{version}}\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Partial update successful', function () { pm.response.to.have.status(200); });",
+            "const data = pm.response.json();",
+            "pm.test('Omitted fields remain unchanged', function () { pm.expect(data.title).to.eql('Updated login page'); pm.expect(data.description).to.eql('Create responsive login UI'); pm.expect(data.status).to.eql('IN_PROGRESS'); });",
+            "pm.test('Supplied priority updated', function () { pm.expect(data.priority).to.eql('MEDIUM'); });",
+            "pm.collectionVariables.set('version', data.version);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "07 - Update Task Status",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"IN_REVIEW\",\n  \"version\": {{version}}\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}/status"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Task status updated', function () { pm.response.to.have.status(200); });",
+            "const data = pm.response.json();",
+            "pm.collectionVariables.set('version', data.version);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "08 - Update Task Assignee",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeId\": 5,\n  \"version\": {{version}}\n}"
+        },
+        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}/assignee"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Task assignee updated', function () { pm.response.to.have.status(200); });",
+            "const data = pm.response.json();",
+            "pm.collectionVariables.set('version', data.version);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "09 - Delete Task",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/tasks/{{taskId}}"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Task deleted successfully', function () { pm.response.to.have.status(204); });"
+          ]
+        }
+      }]
+    }
+  ],
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8083"},
+    {"key": "projectId", "value": "101"},
+    {"key": "taskId", "value": ""},
+    {"key": "version", "value": "0"}
+  ]
+}

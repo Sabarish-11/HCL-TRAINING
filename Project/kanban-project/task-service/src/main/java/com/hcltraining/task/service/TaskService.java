@@ -1,3 +1,4 @@
+
 package com.hcltraining.task.service;
 
 import com.hcltraining.task.dto.TaskAssigneeUpdateRequest;
@@ -145,6 +146,27 @@ public class TaskService {
 
     public TaskResponse getTask(Long taskId) {
         return TaskMapper.toResponse(findTask(taskId));
+    }
+
+    // Retrieve a task only when it belongs to the specified project.
+    public TaskResponse getProjectTask(Long projectId, Long taskId) {
+        if (projectId == null || projectId <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Project ID must be positive"
+            );
+        }
+
+        Task task = findTask(taskId);
+
+        if (!task.projectId().equals(projectId)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Task not found in project: " + projectId
+            );
+        }
+
+        return TaskMapper.toResponse(task);
     }
 
     public TaskResponse replaceTask(
