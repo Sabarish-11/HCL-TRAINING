@@ -1,8 +1,8 @@
-\# AI Usage and Validation Log
+﻿\# AI Usage and Validation Log
 
 
 
-\## Day 23 — AI Integration (Modern Java + SQL)
+\## Day 23 â€” AI Integration (Modern Java + SQL)
 
 
 
@@ -30,7 +30,7 @@
 
 
 
-\### Correction 1 — Handling duplicate keys with `Collectors.toMap()`
+\### Correction 1 â€” Handling duplicate keys with `Collectors.toMap()`
 
 
 
@@ -122,7 +122,7 @@ Copilot supplied a JUnit 5 test to demonstrate the duplicate-key failure in the 
 
 
 
-\### Correction 2 — Incorrect use of `distinct()`
+\### Correction 2 â€” Incorrect use of `distinct()`
 
 
 
@@ -216,7 +216,7 @@ Copilot supplied a JUnit 5 test to verify that duplicate usernames are preserved
 
 
 
-\### Correction 1 — Incorrect placement of a LEFT JOIN filter
+\### Correction 1 â€” Incorrect placement of a LEFT JOIN filter
 
 
 
@@ -328,7 +328,7 @@ Moving the status condition into the `ON` clause preserves all projects. Only ma
 
 
 
-\### Correction 2 — Incorrect use of COUNT(\*) with LEFT JOIN
+\### Correction 2 â€” Incorrect use of COUNT(\*) with LEFT JOIN
 
 
 
@@ -564,3 +564,16 @@ The screenshots document Copilot reviews, proposed Java corrections, SQL correct
 
 \*\*Final outcome:\*\* Two Java Stream corrections and two SQL corrections were identified and reviewed. Both corrected SQL queries were executed and validated against the Kanban database. The Java corrections were reviewed with Copilot and have proposed JUnit tests awaiting execution in the project.
 
+
+## Day 32 â€” Spring Data JPA: Task Service
+
+**Project:** Kanban Task Service
+**AI assistance:** Used to inspect the existing Task Service contracts and tests, review the approved isolated database design, implement JPA entity and repository persistence, prepare the Flyway migration, and update documentation and tests.
+
+The implementation replaces in-memory task storage with Spring Data JPA and configures a separate PostgreSQL database named `kanban_task_db`. The task migration contains only task-owned fields; project and assignee identifiers remain values without cross-service foreign keys. No Auth Service files or `kanban_db` objects were changed.
+
+The existing API DTOs, task status and priority values, page-size limit, ascending task ID ordering, and HTTP 409 stale-version behavior were retained. JPA `@Version` now performs database optimistic locking.
+
+Tests were run against an isolated in-memory H2 database with Flyway disabled. The final Task Service suite passed: 19 tests, 0 failures, 0 errors, and 0 skipped. Separate PostgreSQL verification used `kanban_task_db`; Flyway applied the migration, API operations and version conflicts were verified, and task persistence after application restart was confirmed. Auth Service and `kanban_db` were not modified. Generated code and test behavior were reviewed and adjusted against the existing project tests.
+
+The Day 32 evidence is stored centrally at `Daily_Tasks/day-32-spring-data-jpa/evidence/`. Task Service screenshots are `06-task-service-postgresql-started.png`, `07-kanban-swagger-create-task.png`, `08-kanban-get-tasks.png`, `09-kanban-put-version-increment.png`, `10-kanban-stale-version-conflict.png`, `11-kanban-patch-version-increment.png`, and `12-kanban-postgres-record.png`. No separate screenshot showing the application restart was captured; restart persistence was verified separately.

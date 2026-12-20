@@ -7,16 +7,56 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class TaskResourceControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Test
+    void putWithUnchangedValuesStillIncrementsVersion() throws Exception {
+        long taskId = createTask("Unchanged PUT", "Same description", "MEDIUM");
+
+        mockMvc.perform(put("/api/v1/tasks/{taskId}", taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Unchanged PUT","description":"Same description",
+                                 "status":"TODO","priority":"MEDIUM","version":0}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+    }
+
+    @Test
+    void patchWithUnchangedValuesStillIncrementsVersion() throws Exception {
+        long taskId = createTask("Unchanged PATCH", "Same description", "HIGH");
+
+        mockMvc.perform(patch("/api/v1/tasks/{taskId}", taskId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"priority":"HIGH","version":0}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+    }
+
+    private long createTask(String title, String description, String priority) throws Exception {
+        String response = mockMvc.perform(post("/api/v1/projects/101/tasks")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"%s","description":"%s","priority":"%s"}
+                                """.formatted(title, description, priority)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return Long.parseLong(response.replaceAll("(?s).*\\\"id\\\"\\s*:\\s*(\\d+).*", "$1"));
+    }
 
     @Test
     void shouldCompleteTaskCrudAndUpdateWorkflow() throws Exception {

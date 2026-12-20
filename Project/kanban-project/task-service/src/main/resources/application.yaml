@@ -1,6 +1,20 @@
 spring:
   application:
     name: task-service
+  datasource:
+    url: ${KANBAN_TASK_DB_URL:jdbc:postgresql://localhost:5432/kanban_task_db}
+    username: ${KANBAN_TASK_DB_USERNAME}
+    password: ${KANBAN_TASK_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  sql:
+    init:
+      mode: never
 
 springdoc:
   api-docs:

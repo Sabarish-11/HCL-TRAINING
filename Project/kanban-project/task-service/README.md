@@ -11,14 +11,14 @@ The service provides:
 - Project-based task listing with pagination and status filtering.
 - Nested project-based task retrieval.
 - Project ownership validation for nested task resources.
-- In-memory task storage.
+- PostgreSQL persistence through Spring Data JPA and Flyway.
 - Optimistic locking using task version numbers.
 - Health and information endpoints.
 - Environment-specific configuration.
 - Spring Boot Actuator monitoring.
 - Automated controller and application tests.
 
-Database persistence and authentication integration are planned for future development.
+Task Service owns a separate `kanban_task_db` database. It stores project and assignee identifiers as values and does not create cross-service foreign keys or use Auth Service tables.
 
 ## Technology Stack
 
@@ -28,6 +28,9 @@ Database persistence and authentication integration are planned for future devel
 | Spring Boot | 4.1.1 |
 | Maven | 3.9.16 via Maven Wrapper |
 | Spring Web MVC | REST API development |
+| Spring Data JPA / Hibernate | Entity persistence and optimistic locking |
+| PostgreSQL | Task Service database (`kanban_task_db`) |
+| Flyway | Versioned schema migration |
 | Spring Boot Actuator | Application monitoring |
 | JUnit 5 | Automated testing |
 | MockMvc | Controller testing |
@@ -46,6 +49,8 @@ task-service/
 |   |   |   |-- controller/
 |   |   |   |   |-- TaskController.java
 |   |   |   |   `-- TaskResourceController.java
+|   |   |   |-- entity/
+|   |   |   |   `-- TaskEntity.java
 |   |   |   |-- dto/
 |   |   |   |   |-- TaskServiceHealthResponse.java
 |   |   |   |   |-- TaskServiceInfoResponse.java
@@ -62,18 +67,24 @@ task-service/
 |   |   |   |   `-- TaskPriority.java
 |   |   |   |-- service/
 |   |   |   |   `-- TaskService.java
+|   |   |   |-- repository/
+|   |   |   |   `-- TaskRepository.java
 |   |   |   `-- TaskServiceApplication.java
 |   |   `-- resources/
 |   |       |-- application.yaml
 |   |       |-- application-dev.yaml
-|   |       `-- application-prod.yaml
+|   |       |-- application-prod.yaml
+|   |       `-- db/migration/
+|   |           `-- V1__create_task_table.sql
 |   `-- test/
-|       `-- java/com/hcltraining/task/
-|           |-- TaskServiceApplicationTests.java
-|           |-- TaskControllerTests.java
-|           |-- TaskResourceControllerTests.java
-|           |-- TaskServiceDevProfileTests.java
-|           `-- TaskServiceProdProfileTests.java
+|       |-- java/com/hcltraining/task/
+|       |   |-- TaskServiceApplicationTests.java
+|       |   |-- TaskControllerTests.java
+|       |   |-- TaskRepositoryTests.java
+|       |   |-- TaskResourceControllerTests.java
+|       |   |-- TaskServiceDevProfileTests.java
+|       |   `-- TaskServiceProdProfileTests.java
+|       `-- resources/application.properties
 |-- mvnw
 |-- mvnw.cmd
 |-- pom.xml
@@ -106,7 +117,7 @@ The service follows a layered architecture.
 - Provides project-based filtering and pagination.
 - Retrieves individual tasks within their parent projects.
 - Validates project ownership for nested task retrieval.
-- Maintains in-memory task storage.
+- Uses `TaskRepository` for persistent task storage.
 - Checks task versions to prevent stale updates.
 
 ### DTO Layer
@@ -372,13 +383,11 @@ This prevents older updates from silently overwriting newer changes.
 
 ## Storage
 
-Tasks are currently stored in an in-memory `ConcurrentHashMap`.
+`TaskEntity` maps to the Flyway-managed `task` table. `TaskRepository` extends `JpaRepository` and provides project and project/status filtering with pageable results. The API orders results by ascending task ID and limits page size to 100.
 
-Task IDs are generated sequentially, starting at 501.
+Task IDs use a PostgreSQL identity sequence beginning at 501. The entity uses `@Version` for optimistic locking; update requests still supply the expected version and conflicts return HTTP 409. When an update leaves all task fields unchanged, the repository performs an atomic version compare-and-increment using the expected version, then refreshes the entity. Project and assignee IDs are scalar values, with no cross-service relationships.
 
-Data is not persistent and will be lost when the application restarts.
-
-Database integration is intentionally deferred until the task-related database schema is established.
+Flyway creates the schema from `src/main/resources/db/migration/V1__create_task_table.sql`. Hibernate uses `ddl-auto=validate` and does not create or update the production schema.
 
 ## Spring Boot Actuator
 
@@ -402,6 +411,17 @@ The application uses separate YAML configuration files.
 | application.yaml | 8083 | Hidden |
 | application-dev.yaml | 8083 | Visible |
 | application-prod.yaml | 8084 | Hidden |
+
+The default database URL is `jdbc:postgresql://localhost:5432/kanban_task_db`. Configure the connection through these environment variables; keep the password out of source control and terminal transcripts:
+
+```powershell
+$env:KANBAN_TASK_DB_URL = "jdbc:postgresql://localhost:5432/kanban_task_db"
+$env:KANBAN_TASK_DB_USERNAME = "your_local_database_username"
+$securePassword = Read-Host "PostgreSQL password" -AsSecureString
+$env:KANBAN_TASK_DB_PASSWORD = [System.Net.NetworkCredential]::new("", $securePassword).Password
+```
+
+Set the variables in the terminal that will launch the app. The service configuration enables Flyway on application startup, so verify the target database before starting it.
 
 ### Run in Development
 
@@ -437,17 +457,18 @@ Invoke-RestMethod http://localhost:8083/actuator/health
 
 ## Automated Testing
 
-The project includes five test classes.
+The project includes seven test classes, using a test-only H2 database. Test startup disables Flyway and does not connect to PostgreSQL.
 
 | Test Class | Test Cases |
 |---|---:|
 | TaskServiceApplicationTests | 1 |
 | TaskControllerTests | 2 |
-| TaskResourceControllerTests | 1 |
+| TaskResourceControllerTests | 3 |
 | TaskServiceDevProfileTests | 3 |
 | TaskServiceProdProfileTests | 3 |
 | TaskValidationControllerTests | 6 |
-| **Total** | **16** |
+| TaskRepositoryTests | 1 |
+| **Total** | **19** |
 
 ### Run Tests
 
@@ -457,7 +478,7 @@ The project includes five test classes.
 
 ### Verified Test Results
 
-- Tests run: 16
+- Tests run: 19
 - Failures: 0
 - Errors: 0
 - Skipped: 0
@@ -480,6 +501,7 @@ The task-management workflow test covers:
 - Bean Validation for create, PUT, PATCH, status, and assignee request DTOs.
 - ProblemDetail validation, not-found, and version-conflict responses.
 - PATCH-specific validation that preserves optional fields and requires at least one editable field.
+- Repository persistence, project/status filters, page totals, ordering, and retrieval.
 
 ## Build the Application
 
@@ -502,7 +524,8 @@ The generated JAR file is created under the `target` directory.
 - Nine versioned task-management endpoints.
 - Nested project task retrieval.
 - Project ownership validation.
-- In-memory task storage.
+- JPA task persistence through `TaskRepository`.
+- Flyway PostgreSQL migration and Hibernate schema validation configuration.
 - Project task filtering and pagination.
 - Full and partial task updates.
 - Optimistic locking.
@@ -515,7 +538,6 @@ The generated JAR file is created under the `target` directory.
 
 ### Planned for Future Development
 
-- Database persistence and repository layer.
 - Authentication and authorization integration.
 - Integration with other Kanban services.
 - Further business-specific validations as additional domain rules are introduced.
@@ -528,9 +550,19 @@ Task Service is located inside:
 Project/kanban-project/task-service/
 ```
 
-It is maintained independently from the Auth Service and currently runs without a database connection.
+It is maintained independently from the Auth Service and owns the separate `kanban_task_db` PostgreSQL database.
 
 The service provides the first task-management API implementation for the Kanban application.
+
+## Day 32 Verification Evidence
+
+All Day 32 screenshots for both Books API and Task Service are kept in the shared folder:
+
+```text
+Daily_Tasks/day-32-spring-data-jpa/evidence/
+```
+
+Task Service evidence files are `06-task-service-postgresql-started.png`, `07-kanban-swagger-create-task.png`, `08-kanban-get-tasks.png`, `09-kanban-put-version-increment.png`, `10-kanban-stale-version-conflict.png`, `11-kanban-patch-version-increment.png`, and `12-kanban-postgres-record.png`. PostgreSQL persistence after an application restart was verified separately; no separate restart screenshot was captured. The Task Service suite passed 19 tests with 0 failures, 0 errors, and 0 skipped, using test-only H2 with Flyway disabled.
 
 ## Day 29 Updates
 
