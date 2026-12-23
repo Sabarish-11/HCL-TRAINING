@@ -149,16 +149,12 @@ Use the returned `accessToken` as `Authorization: Bearer <token>` when calling p
 
 `SecurityIntegrationTest` uses MockMvc and a test-only signing key. It covers both successful logins, invalid credentials, public login, missing/malformed/expired/incorrect-signature tokens, student profile access, student denial at the admin route, and administrator access to both protected routes. The tests do not require screenshots and do not use production credentials or secrets.
 
-## 11. Evidence Plan
+## 11. Evidence
 
-The `evidence/` directory is reserved for screenshots captured from actual runs. No screenshots have been fabricated. Capture:
+The `evidence/` folder contains screenshots captured from actual endpoint and test runs:
 
-- Successful login with token value obscured.
-- Student profile response with a valid student token.
-- Anonymous protected request returning 401.
-- Student request to admin route returning 403.
-- Admin requests to profile and admin routes returning 200.
-- Maven test result showing the actual test count and build status.
+- [01-live-api-endpoint-tests.png](evidence/01-live-api-endpoint-tests.png) shows successful STUDENT and ADMIN logins (HTTP 200), STUDENT profile access (HTTP 200), STUDENT denial at the admin endpoint (HTTP 403), and ADMIN access to the admin endpoint (HTTP 200).
+- [02-automated-tests-passed.png](evidence/02-automated-tests-passed.png) shows the Maven test summary: 11 tests run, 0 failures, 0 errors, 0 skipped, and BUILD SUCCESS.
 
 ## 12. Conclusion
 
