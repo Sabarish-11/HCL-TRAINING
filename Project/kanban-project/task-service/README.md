@@ -20,6 +20,14 @@ The service provides:
 
 Task Service owns a separate `kanban_task_db` database. It stores project and assignee identifiers as values and does not create cross-service foreign keys or use Auth Service tables.
 
+## Day 33 — Concurrent update verification
+
+Task entities continue to use scalar `projectId` and `assignedTo` values because those identifiers are owned by separate services. The service retains its existing page/sort behavior, transactional update flow, expected-version check, and `@Version` field; no schema migration is needed.
+
+`TaskConcurrentUpdateTests` launches two simultaneous HTTP PATCH requests from separate worker threads. Both submit expected version `0`; one update succeeds with HTTP 200, the competing stale update returns HTTP 409, and the persisted task ends at version `1`. The test uses the isolated H2 test database and does not constitute PostgreSQL live verification.
+
+Run with `mvn.cmd test -q`. The final suite count is recorded in `Daily_Tasks/day-33-spring-data-jpa/README.md`.
+
 ## Technology Stack
 
 | Technology | Version / Details |
@@ -457,7 +465,7 @@ Invoke-RestMethod http://localhost:8083/actuator/health
 
 ## Automated Testing
 
-The project includes seven test classes, using a test-only H2 database. Test startup disables Flyway and does not connect to PostgreSQL.
+The project includes eight test classes, using a test-only H2 database. Test startup disables Flyway and does not connect to PostgreSQL.
 
 | Test Class | Test Cases |
 |---|---:|
@@ -468,7 +476,8 @@ The project includes seven test classes, using a test-only H2 database. Test sta
 | TaskServiceProdProfileTests | 3 |
 | TaskValidationControllerTests | 6 |
 | TaskRepositoryTests | 1 |
-| **Total** | **19** |
+| TaskConcurrentUpdateTests | 1 |
+| **Total** | **20** |
 
 ### Run Tests
 
@@ -478,13 +487,13 @@ The project includes seven test classes, using a test-only H2 database. Test sta
 
 ### Verified Test Results
 
-- Tests run: 19
+- Tests run: 20
 - Failures: 0
 - Errors: 0
 - Skipped: 0
 - Build result: SUCCESS
 
-The task-management workflow test covers:
+The task-management workflow tests cover:
 
 - Task creation.
 - Project-based task listing.
@@ -502,6 +511,7 @@ The task-management workflow test covers:
 - ProblemDetail validation, not-found, and version-conflict responses.
 - PATCH-specific validation that preserves optional fields and requires at least one editable field.
 - Repository persistence, project/status filters, page totals, ordering, and retrieval.
+- Two simultaneous HTTP updates using the same expected version, with one 200 response, one 409 response, and final persisted version 1.
 
 ## Build the Application
 
@@ -562,7 +572,7 @@ All Day 32 screenshots for both Books API and Task Service are kept in the share
 Daily_Tasks/day-32-spring-data-jpa/evidence/
 ```
 
-Task Service evidence files are `06-task-service-postgresql-started.png`, `07-kanban-swagger-create-task.png`, `08-kanban-get-tasks.png`, `09-kanban-put-version-increment.png`, `10-kanban-stale-version-conflict.png`, `11-kanban-patch-version-increment.png`, and `12-kanban-postgres-record.png`. PostgreSQL persistence after an application restart was verified separately; no separate restart screenshot was captured. The Task Service suite passed 19 tests with 0 failures, 0 errors, and 0 skipped, using test-only H2 with Flyway disabled.
+Task Service evidence files are `06-task-service-postgresql-started.png`, `07-kanban-swagger-create-task.png`, `08-kanban-get-tasks.png`, `09-kanban-put-version-increment.png`, `10-kanban-stale-version-conflict.png`, `11-kanban-patch-version-increment.png`, and `12-kanban-postgres-record.png`. PostgreSQL persistence after an application restart was verified separately for the prior Day 32 implementation; no Day 33 live PostgreSQL verification or restart screenshot was captured. The current Task Service suite passed 20 tests with 0 failures, 0 errors, and 0 skipped, using test-only H2 with Flyway disabled.
 
 ## Day 29 Updates
 
