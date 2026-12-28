@@ -13,6 +13,7 @@ import io.swagger.v3.oas.models.responses.ApiResponses;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import java.util.List;
 import java.util.Map;
 
 
@@ -21,12 +22,77 @@ public class OpenApiConfiguration {
     @Bean
     OpenApiCustomizer documentUnexpectedErrors() {
         return api -> api.getPaths().values().forEach(path -> path.readOperations().forEach(operation -> {
-            if (operation.getResponses() != null && !operation.getResponses().containsKey("500")) {
-                Schema<?> problem = new Schema<>().$ref("#/components/schemas/ProblemDetail");
-                Content content = new Content().addMediaType("application/problem+json", new MediaType().schema(problem));
-                operation.getResponses().addApiResponse("500", new ApiResponse().description("Unexpected server error; generic ProblemDetail response").content(content));
+            ApiResponses responses = operation.getResponses();
+            if (responses == null) {
+                return;
             }
+
+            if (!responses.containsKey("500")) {
+                responses.addApiResponse("500", new ApiResponse()
+                        .description("Unexpected server error; generic ProblemDetail response"));
+            }
+
+            responses.forEach((status, response) -> {
+                if (isErrorStatus(status)) {
+                    documentProblemResponse(status, response);
+                } else if (status.startsWith("2") && response.getContent() != null) {
+                    MediaType json = response.getContent().get("application/json");
+                    if (json == null && !response.getContent().isEmpty()) {
+                        json = response.getContent().values().iterator().next();
+                    }
+                    if (json != null) {
+                        response.setContent(new Content().addMediaType("application/json", json));
+                    }
+                }
+            });
         }));
+    }
+
+    private boolean isErrorStatus(String status) {
+        return status.startsWith("4") || status.startsWith("5");
+    }
+
+    private void documentProblemResponse(String status, ApiResponse response) {
+        MediaType problemJson = response.getContent() == null
+                ? null : response.getContent().get("application/problem+json");
+        if (problemJson == null && response.getContent() != null && !response.getContent().isEmpty()) {
+            problemJson = response.getContent().values().iterator().next();
+        }
+        if (problemJson == null) {
+            problemJson = new MediaType();
+        }
+        problemJson.schema(new Schema<>().$ref("#/components/schemas/ProblemDetail"));
+
+        if (status.equals("400")) {
+            problemJson.addExamples("BadRequest", problemExample(
+                    "Bad request", "The request contains invalid or malformed values.",
+                    Map.of("type", "about:blank", "title", "Request validation failed",
+                            "status", 400, "detail", "One or more request fields are invalid.",
+                            "instance", "/api/v1/projects/101/tasks",
+                            "fieldErrors", List.of(Map.of("field", "title",
+                                    "message", "Task title is required")))));
+        } else if (status.equals("409")) {
+            problemJson.addExamples("Conflict", problemExample(
+                    "Version conflict", "The supplied task version is stale.",
+                    Map.of("type", "about:blank", "title", "Conflict", "status", 409,
+                            "detail", "Task version conflict. Current version: 1",
+                            "instance", "/api/v1/tasks/501")));
+        } else if (status.equals("500")) {
+            problemJson.addExamples("InternalServerError", problemExample(
+                    "Unexpected server error", "An unexpected error occurred.",
+                    Map.of("type", "about:blank", "title", "Internal Server Error",
+                            "status", 500, "detail", "An unexpected error occurred.",
+                            "instance", "/api/v1/tasks/501")));
+        }
+
+        response.setContent(new Content().addMediaType("application/problem+json", problemJson));
+    }
+
+    private Example problemExample(String summary, String description, Map<String, Object> value) {
+        return new Example()
+                .summary(summary)
+                .description(description)
+                .value(value);
     }
 
     @Bean

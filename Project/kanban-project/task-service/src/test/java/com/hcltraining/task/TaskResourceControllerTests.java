@@ -1,6 +1,8 @@
 
 package com.hcltraining.task;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -19,6 +22,55 @@ class TaskResourceControllerTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void openApiDocumentsStatusSpecificProblemExamplesAndMediaTypes() throws Exception {
+        String openApiJson = mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        JsonNode openApi = objectMapper.readTree(openApiJson);
+        JsonNode responses = openApi.path("paths");
+
+        assertProblemExample(responses, "/api/v1/projects/{projectId}/tasks",
+                "post", "400", "BadRequest", 400);
+        assertProblemExample(responses, "/api/v1/tasks/{taskId}",
+                "put", "409", "Conflict", 409);
+        assertProblemExample(responses, "/api/v1/tasks/{taskId}",
+                "put", "500", "InternalServerError", 500);
+
+        assertFalse(openApi.path("components").path("schemas").path("ProblemDetail")
+                .has("example"), "The shared ProblemDetail schema must not contain a status-specific example");
+
+        responses.properties().forEach(path -> path.getValue().properties().forEach(method -> {
+            JsonNode operationResponses = method.getValue().path("responses");
+            operationResponses.properties().forEach(response -> {
+                String code = response.getKey();
+                JsonNode content = response.getValue().path("content");
+                if (code.startsWith("4") || code.startsWith("5")) {
+                    assertTrue(content.has("application/problem+json"),
+                            code + " responses must use application/problem+json");
+                    assertEquals(1, content.size(), code + " responses must not advertise another media type");
+                } else if (code.startsWith("2") && !content.isMissingNode() && !content.isEmpty()) {
+                    assertTrue(content.has("application/json"),
+                            code + " JSON responses must use application/json");
+                    assertEquals(1, content.size(), code + " responses must not advertise another media type");
+                }
+            });
+        }));
+    }
+
+    private void assertProblemExample(JsonNode paths, String path, String method,
+                                      String status, String exampleName, int expectedStatus) {
+        JsonNode example = paths.path(path).path(method).path("responses").path(status)
+                .path("content").path("application/problem+json").path("examples").path(exampleName);
+        assertEquals(expectedStatus, example.path("value").path("status").asInt());
+        assertFalse(example.path("description").asText().isBlank());
+    }
 
     @Test
     void putWithUnchangedValuesStillIncrementsVersion() throws Exception {
