@@ -1,0 +1,14 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.dto,ApiErrorResponse,0,15,0,0,0,1,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.dto,StudentResponse,0,15,0,0,0,1,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.dto,StudentRequest,0,9,0,0,0,1,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.model,Grade,0,21,0,0,0,4,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.model,Student,0,15,0,0,0,1,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08,Assignment08Application,5,3,0,0,2,1,1,1,1,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.controller,StudentController,5,29,0,0,1,9,1,2,1,2
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.exception,InvalidMarksException,0,5,0,0,0,2,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.exception,GlobalExceptionHandler,19,51,0,0,3,10,3,5,3,5
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.exception,StudentNotFoundException,0,5,0,0,0,2,0,1,0,1
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.repository,InMemoryStudentRepository,3,50,1,1,0,8,1,3,0,3
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.service,StudentService,0,63,0,0,0,11,0,5,0,5
+Assignment 08 - Backend Testing and Code Quality,com.hcl.assignment08.service,GradeCalculator,0,25,0,8,0,8,0,6,0,2
