@@ -42,7 +42,7 @@ class TaskConcurrentUpdateTests {
     void twoTransactionsReadVersionZeroBeforeCompetingUpdates() throws Exception {
         TaskEntity saved = taskRepository.saveAndFlush(new TaskEntity(987654L,
                 "Concurrent initial", "Concurrency test", TaskStatus.TODO,
-                TaskPriority.HIGH, null));
+                TaskPriority.HIGH, null, "test-user"));
         long taskId = saved.getId();
 
         CountDownLatch bothTransactionsReadyToFlush = new CountDownLatch(2);

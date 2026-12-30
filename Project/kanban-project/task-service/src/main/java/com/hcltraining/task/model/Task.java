@@ -8,6 +8,7 @@ public record Task(
         TaskStatus status,
         TaskPriority priority,
         Long assigneeId,
+        String ownerUsername,
         Long version
 ) {
 }

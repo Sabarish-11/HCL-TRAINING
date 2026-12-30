@@ -19,9 +19,12 @@ import java.util.List;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtValidator jwtValidator;
+    private final AccessRevocationLookup revocationLookup;
 
-    public JwtAuthenticationFilter(JwtValidator jwtValidator) {
+    public JwtAuthenticationFilter(JwtValidator jwtValidator,
+                                   AccessRevocationLookup revocationLookup) {
         this.jwtValidator = jwtValidator;
+        this.revocationLookup = revocationLookup;
     }
 
     @Override
@@ -33,11 +36,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Claims claims = jwtValidator.parseAndValidate(header.substring(7));
                 String role = String.valueOf(claims.get("role"));
                 if (claims.getSubject() == null || claims.getSubject().isBlank()
-                        || claims.getExpiration() == null) {
+                        || claims.getExpiration() == null
+                        || claims.getId() == null
+                        || !"access".equals(claims.get("token_type"))) {
                     throw new IllegalArgumentException("Required token claims are missing");
                 }
                 if (!"USER".equals(role) && !"ADMIN".equals(role)) {
                     throw new IllegalArgumentException("Unsupported role");
+                }
+                if (revocationLookup.isRevoked(claims.getId())) {
+                    throw new IllegalArgumentException("Access token has been revoked");
                 }
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(claims.getSubject(), null,

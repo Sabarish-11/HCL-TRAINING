@@ -13,6 +13,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -51,7 +53,7 @@ public class TaskService {
         }
         TaskEntity entity = taskRepository.saveAndFlush(new TaskEntity(projectId,
                 request.title().trim(), request.description(), TaskStatus.TODO,
-                request.priority(), null));
+                request.priority(), null, currentUsername()));
         return TaskMapper.toResponse(toTask(entity));
     }
 
@@ -62,21 +64,34 @@ public class TaskService {
             throw badRequest("Page must be non-negative and size must be between 1 and " + MAX_PAGE_SIZE);
         }
         PageRequest paging = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
-        Page<TaskEntity> result = status == null
-                ? taskRepository.findByProjectId(projectId, paging)
-                : taskRepository.findByProjectIdAndStatus(projectId, status, paging);
+        Page<TaskEntity> result;
+        if (isAdmin()) {
+            result = status == null
+                    ? taskRepository.findByProjectId(projectId, paging)
+                    : taskRepository.findByProjectIdAndStatus(projectId, status, paging);
+        } else {
+            String owner = currentUsername();
+            result = status == null
+                    ? taskRepository.findByProjectIdAndOwnerUsername(projectId, owner, paging)
+                    : taskRepository.findByProjectIdAndStatusAndOwnerUsername(projectId, status, owner, paging);
+        }
         return new TaskPageResponse(result.getContent().stream().map(this::toTask)
                 .map(TaskMapper::toResponse).toList(), page, size,
                 result.getTotalElements(), result.getTotalPages());
     }
 
     @Transactional(readOnly = true)
-    public TaskResponse getTask(Long taskId) { return TaskMapper.toResponse(toTask(findEntity(taskId))); }
+    public TaskResponse getTask(Long taskId) {
+        TaskEntity entity = findEntity(taskId);
+        requireTaskAccess(entity);
+        return TaskMapper.toResponse(toTask(entity));
+    }
 
     @Transactional(readOnly = true)
     public TaskResponse getProjectTask(Long projectId, Long taskId) {
         requireProjectId(projectId);
         Task task = toTask(findEntity(taskId));
+        requireTaskAccess(taskEntity(taskId));
         if (!task.projectId().equals(projectId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found in project: " + projectId);
         }
@@ -91,7 +106,7 @@ public class TaskService {
         }
         return updateTask(taskId, request.version(), current -> new Task(current.id(), current.projectId(),
                 request.title().trim(), request.description(), request.status(), request.priority(),
-                current.assigneeId(), current.version()));
+                current.assigneeId(), current.ownerUsername(), current.version()));
     }
 
     @Transactional
@@ -105,7 +120,7 @@ public class TaskService {
                 request.description() == null ? current.description() : request.description(),
                 request.status() == null ? current.status() : request.status(),
                 request.priority() == null ? current.priority() : request.priority(),
-                current.assigneeId(), current.version()));
+                current.assigneeId(), current.ownerUsername(), current.version()));
     }
 
     @Transactional
@@ -113,7 +128,7 @@ public class TaskService {
         if (request == null || request.status() == null) throw badRequest("Task status is required");
         return updateTask(taskId, request.version(), current -> new Task(current.id(), current.projectId(),
                 current.title(), current.description(), request.status(), current.priority(),
-                current.assigneeId(), current.version()));
+                current.assigneeId(), current.ownerUsername(), current.version()));
     }
 
     @Transactional
@@ -121,12 +136,14 @@ public class TaskService {
         if (request == null) throw badRequest("Assignee update request is required");
         return updateTask(taskId, request.version(), current -> new Task(current.id(), current.projectId(),
                 current.title(), current.description(), current.status(), current.priority(),
-                request.assigneeId(), current.version()));
+                request.assigneeId(), current.ownerUsername(), current.version()));
     }
 
     @Transactional
     public void deleteTask(Long taskId) {
-        taskRepository.delete(findEntity(taskId));
+        TaskEntity entity = findEntity(taskId);
+        requireTaskAccess(entity);
+        taskRepository.delete(entity);
     }
 
     private TaskResponse updateTask(Long taskId, Long expectedVersion,
@@ -134,6 +151,7 @@ public class TaskService {
         if (taskId == null || taskId <= 0) throw badRequest("Task ID must be positive");
         if (expectedVersion == null || expectedVersion < 0) throw badRequest("A valid task version is required");
         TaskEntity entity = findEntity(taskId);
+        requireTaskAccess(entity);
         if (!entity.getVersion().equals(expectedVersion)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Task version conflict. Reload the task and retry.");
@@ -167,9 +185,37 @@ public class TaskService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found: " + taskId));
     }
 
+    private TaskEntity taskEntity(Long taskId) {
+        return findEntity(taskId);
+    }
+
+    private void requireTaskAccess(TaskEntity entity) {
+        if (isAdmin()) return;
+        if (entity.getOwnerUsername() == null
+                || !entity.getOwnerUsername().equals(currentUsername())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found");
+        }
+    }
+
+    private boolean isAdmin() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    private String currentUsername() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getName() == null
+                || authentication.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required");
+        }
+        return authentication.getName();
+    }
+
     private Task toTask(TaskEntity entity) {
         return new Task(entity.getId(), entity.getProjectId(), entity.getTitle(), entity.getDescription(),
-                entity.getStatus(), entity.getPriority(), entity.getAssignedTo(), entity.getVersion());
+                entity.getStatus(), entity.getPriority(), entity.getAssignedTo(),
+                entity.getOwnerUsername(), entity.getVersion());
     }
 
     private void requireProjectId(Long projectId) {

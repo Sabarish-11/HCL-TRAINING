@@ -45,6 +45,14 @@ public class AuthExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "Invalid user state", exception.getMessage(), request);
     }
 
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    ProblemDetail invalidRefresh(InvalidRefreshTokenException exception, HttpServletRequest request) {
+        HttpStatus status = exception.getMessage() != null
+                && exception.getMessage().contains("expired")
+                ? HttpStatus.GONE : HttpStatus.UNAUTHORIZED;
+        return problem(status, "Invalid refresh token", exception.getMessage(), request);
+    }
+
     private ProblemDetail problem(HttpStatus status, String title, String detail,
                                   HttpServletRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);

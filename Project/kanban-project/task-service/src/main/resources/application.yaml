@@ -23,6 +23,9 @@ springdoc:
 security:
   jwt:
     secret: ${KANBAN_JWT_SECRET:}
+  revocation:
+    auth-base-url: ${KANBAN_AUTH_REVOCATION_URL:http://localhost:8081}
+    internal-key: ${KANBAN_REVOCATION_INTERNAL_KEY:}
 
 server:
   port: 8083

@@ -12,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     Page<TaskEntity> findByProjectId(Long projectId, Pageable pageable);
     Page<TaskEntity> findByProjectIdAndStatus(Long projectId, TaskStatus status, Pageable pageable);
+    Page<TaskEntity> findByProjectIdAndOwnerUsername(Long projectId, String ownerUsername, Pageable pageable);
+    Page<TaskEntity> findByProjectIdAndStatusAndOwnerUsername(
+            Long projectId, TaskStatus status, String ownerUsername, Pageable pageable);
 
     @Modifying(flushAutomatically = true)
     @Query("update TaskEntity task set task.version = task.version + 1 "

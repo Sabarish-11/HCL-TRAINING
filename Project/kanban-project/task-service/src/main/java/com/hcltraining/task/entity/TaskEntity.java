@@ -40,6 +40,9 @@ public class TaskEntity {
     @Column(name = "assigned_to")
     private Long assignedTo;
 
+    @Column(name = "owner_username", length = 100)
+    private String ownerUsername;
+
     @Version
     @Column(name = "version", nullable = false)
     private Long version;
@@ -49,12 +52,19 @@ public class TaskEntity {
 
     public TaskEntity(Long projectId, String title, String description,
                       TaskStatus status, TaskPriority priority, Long assignedTo) {
+        this(projectId, title, description, status, priority, assignedTo, null);
+    }
+
+    public TaskEntity(Long projectId, String title, String description,
+                      TaskStatus status, TaskPriority priority, Long assignedTo,
+                      String ownerUsername) {
         this.projectId = projectId;
         this.title = title;
         this.description = description;
         this.status = status;
         this.priority = priority;
         this.assignedTo = assignedTo;
+        this.ownerUsername = ownerUsername;
     }
 
     public Long getId() { return id; }
@@ -64,6 +74,7 @@ public class TaskEntity {
     public TaskStatus getStatus() { return status; }
     public TaskPriority getPriority() { return priority; }
     public Long getAssignedTo() { return assignedTo; }
+    public String getOwnerUsername() { return ownerUsername; }
     public Long getVersion() { return version; }
 
     public void update(String title, String description, TaskStatus status,

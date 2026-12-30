@@ -620,6 +620,25 @@ The Day 30 evidence checklist and screenshots are located at:
 Daily_Tasks/day-30-validation-error-handling/evidence/
 ```
 
+## Day 38 — JWT Ownership and IDOR Protection
+
+The Task Service validates JWT signature, subject, expiry, JTI and `token_type=access`. Access tokens must be signed with the same `KANBAN_JWT_SECRET` configured in Auth Service and expire in exactly 300 seconds.
+
+Task ownership is stored by authenticated username in `task.owner_username`. A new migration adds this column; existing rows receive `NULL`.
+
+Ownership behavior:
+
+- Normal users can list, read and modify tasks whose `owner_username` equals the JWT subject.
+- Normal users cannot read or modify another user's private task.
+- Other-project and other-user resources return 404 for reads or 403 for denied mutation according to existing Spring policy.
+- ADMIN users can access tasks across owners according to the existing administrative policy.
+- The assignee field is separate from task ownership and must not be used to infer ownership.
+- Legacy rows with `NULL` owner usernames are not accessible to normal users; an approved migration/data-backfill strategy is required before treating them as owned.
+
+The owner is derived from `SecurityContextHolder` and JWT subject, never from a request body or path-provided owner field. Ownership checks occur in `TaskService`, before reads and mutations.
+
+Logout revocation is immediate across Auth and Task services. On logout, Auth stores the access-token JTI in `revoked_access_token`. Task Service sends the JTI to the Auth internal revocation endpoint using `KANBAN_REVOCATION_INTERNAL_KEY`; lookup failure or an unavailable internal service fails closed and rejects authentication.
+
 ## Day 36 - Sprint 3 Review and Swagger Demo
 
 Sprint 3 delivered the implemented Task Service REST and documentation foundation:
@@ -653,6 +672,8 @@ Configure the shared signing secret:
 
 ```powershell
 $env:KANBAN_JWT_SECRET="the-same-random-secret-configured-in-auth-service"
+$env:KANBAN_AUTH_REVOCATION_URL="http://localhost:8081"
+$env:KANBAN_REVOCATION_INTERNAL_KEY="the-same-random-internal-key-configured-in-auth-service"
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 

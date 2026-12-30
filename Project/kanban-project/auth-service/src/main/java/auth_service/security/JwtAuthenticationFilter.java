@@ -1,6 +1,7 @@
 package auth_service.security;
 
 import auth_service.service.DatabaseUserDetailsService;
+import auth_service.repository.RevokedAccessTokenRepository;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,11 +20,14 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final DatabaseUserDetailsService userDetailsService;
+    private final RevokedAccessTokenRepository revokedAccessTokenRepository;
 
     public JwtAuthenticationFilter(JwtService jwtService,
-                                   DatabaseUserDetailsService userDetailsService) {
+                                   DatabaseUserDetailsService userDetailsService,
+                                   RevokedAccessTokenRepository revokedAccessTokenRepository) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.revokedAccessTokenRepository = revokedAccessTokenRepository;
     }
 
     @Override
@@ -33,6 +37,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             try {
                 Claims claims = jwtService.parseAndValidate(header.substring(7));
+                if (claims.getId() != null
+                        && revokedAccessTokenRepository.existsById(claims.getId())) {
+                    throw new IllegalArgumentException("Access token has been revoked");
+                }
                 UserDetails user = userDetailsService.loadUserByUsername(claims.getSubject());
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());

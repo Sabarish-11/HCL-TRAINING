@@ -14,11 +14,10 @@ import java.util.Date;
 
 @Service
 public class JwtService {
+    public static final long ACCESS_TOKEN_EXPIRY_SECONDS = 300L;
     private final SecretKey key;
-    private final long expirySeconds;
 
-    public JwtService(@Value("${security.jwt.secret}") String secret,
-                      @Value("${security.jwt.expiry-seconds:3600}") long expirySeconds) {
+    public JwtService(@Value("${security.jwt.secret}") String secret) {
         if (secret == null || secret.trim().isEmpty()) {
             throw new IllegalStateException("security.jwt.secret must be configured");
         }
@@ -26,15 +25,11 @@ public class JwtService {
         if (bytes.length < 32) {
             throw new IllegalStateException("security.jwt.secret must be at least 32 bytes");
         }
-        if (expirySeconds <= 0) {
-            throw new IllegalStateException("security.jwt.expiry-seconds must be positive");
-        }
         this.key = Keys.hmacShaKeyFor(bytes);
-        this.expirySeconds = expirySeconds;
     }
 
     public long expirySeconds() {
-        return expirySeconds;
+        return ACCESS_TOKEN_EXPIRY_SECONDS;
     }
 
     public String generateToken(UserDetails user) {
@@ -47,13 +42,23 @@ public class JwtService {
         return Jwts.builder()
                 .subject(user.getUsername())
                 .claim("role", role.substring("ROLE_".length()))
+                .claim("token_type", "access")
+                .id(java.util.UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
-                .expiration(Date.from(now.plusSeconds(expirySeconds)))
+                .expiration(Date.from(now.plusSeconds(ACCESS_TOKEN_EXPIRY_SECONDS)))
                 .signWith(key)
                 .compact();
     }
 
     public io.jsonwebtoken.Claims parseAndValidate(String token) {
-        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+        io.jsonwebtoken.Claims claims = Jwts.parser().verifyWith(key).build()
+                .parseSignedClaims(token).getPayload();
+        if (claims.getSubject() == null || claims.getSubject().isBlank()
+                || claims.getExpiration() == null
+                || claims.getId() == null
+                || !"access".equals(claims.get("token_type"))) {
+            throw new IllegalArgumentException("Required access-token claims are missing");
+        }
+        return claims;
     }
 }

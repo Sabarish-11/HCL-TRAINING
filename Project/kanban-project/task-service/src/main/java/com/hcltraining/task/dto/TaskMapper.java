@@ -16,6 +16,7 @@ public final class TaskMapper {
                 task.status(),
                 task.priority(),
                 task.assigneeId(),
+                task.ownerUsername(),
                 task.version()
         );
     }

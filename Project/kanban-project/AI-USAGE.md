@@ -578,6 +578,34 @@ Tests were run against an isolated in-memory H2 database with Flyway disabled. T
 
 The Day 32 evidence is stored centrally at `Daily_Tasks/day-32-spring-data-jpa/evidence/`. Task Service screenshots are `06-task-service-postgresql-started.png`, `07-kanban-swagger-create-task.png`, `08-kanban-get-tasks.png`, `09-kanban-put-version-increment.png`, `10-kanban-stale-version-conflict.png`, `11-kanban-patch-version-increment.png`, and `12-kanban-postgres-record.png`. No separate screenshot showing the application restart was captured; restart persistence was verified separately.
 
+## Day 38 — JWT Authentication and IDOR Prevention
+
+Copilot assisted with implementation review and generated JWT refresh, revocation, ownership, migration, test and documentation structures.
+
+Human and automated verification confirmed:
+
+- Auth Service access tokens are fixed at exactly 300 seconds.
+- Refresh tokens are opaque, hashed at rest, rotated, and revoked on logout.
+- JWT parsing rejects missing subject, JTI, expiration, or access-token type.
+- Public registration does not allow ADMIN role selection.
+- Task Service derives ownership from the authenticated JWT subject.
+- Normal users cannot access or modify another user's private task.
+- ADMIN access follows the documented administrative policy.
+- H2 tests provide isolated Auth and Task verification.
+
+Live PostgreSQL verification was not claimed because database credentials were not available for a live Auth database session.
+
+## Focused Logout Revocation Review
+
+The logout review identified that Auth `revoked_access_token` storage was not previously consulted by Task Service. Copilot implemented an internal, key-protected revocation lookup and Task fail-closed handling.
+
+Verified behavior now includes:
+
+- Auth logout stores the access-token JTI.
+- Task Service consults the Auth internal revocation endpoint before setting authentication.
+- Revocation lookup failures reject access as a secure fail-closed behavior.
+- Tests cover successful access before logout, rejected access after revocation, and rejected refresh reuse.
+
 \## Day 37 - Authentication and Authorization
 
 **Project:** Kanban Auth Service and Task Service

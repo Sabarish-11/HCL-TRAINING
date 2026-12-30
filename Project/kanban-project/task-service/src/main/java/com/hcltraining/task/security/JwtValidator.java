@@ -25,6 +25,14 @@ public class JwtValidator {
     }
 
     public Claims parseAndValidate(String token) {
-        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+        Claims claims = Jwts.parser().verifyWith(key).build()
+                .parseSignedClaims(token).getPayload();
+        if (claims.getSubject() == null || claims.getSubject().isBlank()
+                || claims.getExpiration() == null
+                || claims.getId() == null
+                || !"access".equals(claims.get("token_type"))) {
+            throw new IllegalArgumentException("Required access-token claims are missing");
+        }
+        return claims;
     }
 }

@@ -1,0 +1,96 @@
+{
+  "info": {
+    "name": "HCL Day 38 Kanban JWT",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "authBaseUrl", "value": "http://localhost:8081"},
+    {"key": "taskBaseUrl", "value": "http://localhost:8083"},
+    {"key": "username", "value": "test-user"},
+    {"key": "password", "value": "replace-with-test-password"},
+    {"key": "accessToken", "value": ""},
+    {"key": "refreshToken", "value": ""},
+    {"key": "taskId", "value": "501"}
+  ],
+  "item": [
+    {
+      "name": "1 Login",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{authBaseUrl}}/api/auth/login",
+        "body": {"mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"}
+      }
+    },
+    {
+      "name": "2 Access Protected Task",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}],
+        "url": "{{taskBaseUrl}}/api/v1/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "3 Refresh Token",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{authBaseUrl}}/api/auth/refresh",
+        "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}
+      }
+    },
+    {
+      "name": "4 Use Rotated Access Token",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}],
+        "url": "{{taskBaseUrl}}/api/v1/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "5 Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Authorization", "value": "Bearer {{accessToken}}"},
+          {"key": "Content-Type", "value": "application/json"}
+        ],
+        "url": "{{authBaseUrl}}/api/auth/logout",
+        "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}
+      }
+    },
+    {
+      "name": "6 Refresh After Logout",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{authBaseUrl}}/api/auth/refresh",
+        "body": {"mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"}
+      }
+    },
+    {
+      "name": "7 Tampered Access Token",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer <tampered-token>"}],
+        "url": "{{taskBaseUrl}}/api/v1/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "8 Expired Access Token",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer <manually-expired-test-token>"}],
+        "url": "{{taskBaseUrl}}/api/v1/tasks/{{taskId}}"
+      }
+    },
+    {
+      "name": "9 Access Another Users Task",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}],
+        "url": "{{taskBaseUrl}}/api/v1/tasks/<another-user-task-id>"
+      }
+    }
+  ]
+}
