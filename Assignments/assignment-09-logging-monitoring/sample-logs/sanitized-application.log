@@ -1,0 +1,7 @@
+2026-12-30T08:54:04.525+05:30 [NO_CORRELATION] INFO  com.hcl.assignment09.Assignment09Application - Application started successfully
+2026-12-30T08:54:10.102+05:30 [api-success-123456] INFO  com.hcl.assignment09.service.StudentService - Creating student
+2026-12-30T08:54:10.118+05:30 [api-success-123456] INFO  com.hcl.assignment09.service.StudentService - Student created successfully with id=1
+2026-12-30T08:54:15.441+05:30 [validation-test-123456] WARN  com.hcl.assignment09.exception.GlobalExceptionHandler - Validation failed for /api/students: email: Email must be valid; name: Name is required
+2026-12-30T08:54:20.603+05:30 [service-failure-123456] ERROR com.hcl.assignment09.service.StudentService - Failed to create student
+java.lang.IllegalStateException: storage unavailable
+2026-12-30T08:54:25.890+05:30 [lookup-test-123456] WARN  c.hcl.assignment09.service.StudentService - Student lookup was not found
