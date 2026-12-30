@@ -637,3 +637,33 @@ Sprint 3 delivered the implemented Task Service REST and documentation foundatio
 Use `Daily_Tasks/day-36-sprint-3-review/README.md` for the five-minute demo sequence.
 
 Project-level review, retrospective, and Sprint 4 backlog are in `Project/kanban-project/SPRINT-3-REVIEW.md`.
+
+## Day 37 - Authentication and Authorization
+
+Task Service validates JWT bearer tokens issued by Auth Service.
+
+- Public: task health/info, Swagger/OpenAPI, and Actuator health.
+- Protected: every `/api/v1` task operation requires authentication.
+- USER: read and normal task mutations.
+- ADMIN: read and normal task mutations plus task deletion.
+- Missing authentication: HTTP 401 JSON ProblemDetail.
+- Authenticated but insufficient role: HTTP 403 JSON ProblemDetail.
+
+Configure the shared signing secret:
+
+```powershell
+$env:KANBAN_JWT_SECRET="the-same-random-secret-configured-in-auth-service"
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+Example:
+
+```powershell
+$headers = @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Headers $headers -Uri http://localhost:8083/api/v1/projects/101/tasks
+Invoke-RestMethod -Method Delete -Headers $headers -Uri http://localhost:8083/api/v1/tasks/501
+```
+
+USER deletion returns 403; ADMIN deletion returns 204. Normal task DTO validation, optimistic locking, pagination, exception handling, and OpenAPI remain unchanged.
+
+Method-level authorization is implemented with `@PreAuthorize`, for example `hasRole('ADMIN')` on task deletion. Security tests use H2 and `@WithMockUser`; they do not require live PostgreSQL.

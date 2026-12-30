@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -24,9 +25,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "test-user", roles = "USER")
 class TaskConcurrentUpdateTests {
     private static final long READ_TIMEOUT_SECONDS = 10;
     private static final long WORKER_TIMEOUT_SECONDS = 20;
@@ -95,6 +98,7 @@ class TaskConcurrentUpdateTests {
     private UpdateResult update(long taskId, String title) throws Exception {
         return new UpdateResult(title,
                 mockMvc.perform(patch("/api/v1/tasks/{taskId}", taskId)
+                                .with(user("test-user").roles("USER"))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"title\":\"" + title + "\",\"version\":0}"))
                         .andReturn().getResponse().getStatus());

@@ -20,6 +20,10 @@ springdoc:
   api-docs:
     version: OPENAPI_3_0
 
+security:
+  jwt:
+    secret: ${KANBAN_JWT_SECRET:}
+
 server:
   port: 8083
 

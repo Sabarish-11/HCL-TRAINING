@@ -16,6 +16,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -40,6 +41,7 @@ public class TaskResourceController {
     }
 
     @PostMapping("/projects/{projectId}/tasks")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Create a project task", description = "Creates a task in TODO status at version 0. The response includes a Location header.")
     @ApiResponses({@ApiResponse(responseCode="201",description="Task created",content=@Content(schema=@Schema(implementation=TaskResponse.class),examples=@ExampleObject(value="{\"id\":501,\"projectId\":101,\"title\":\"Design login page\",\"description\":\"Create login UI\",\"status\":\"TODO\",\"priority\":\"HIGH\",\"assigneeId\":null,\"version\":0}"))),@ApiResponse(responseCode="400",description="Invalid project ID, fields, or malformed JSON",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public ResponseEntity<TaskResponse> createTask(
@@ -59,6 +61,7 @@ public class TaskResourceController {
     }
 
     @GetMapping("/projects/{projectId}/tasks")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "List project tasks", description = "Lists tasks with optional status filtering and zero-based pagination. Page size is limited to 100.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Page returned",content=@Content(schema=@Schema(implementation=TaskPageResponse.class),examples=@ExampleObject(value="{\"content\":[{\"id\":501,\"projectId\":101,\"title\":\"Design login page\",\"description\":\"Create login UI\",\"status\":\"TODO\",\"priority\":\"HIGH\",\"assigneeId\":null,\"version\":0}],\"page\":0,\"size\":10,\"totalElements\":1,\"totalPages\":1}"))),@ApiResponse(responseCode="400",description="Invalid project, status, or pagination",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskPageResponse getProjectTasks(
@@ -72,6 +75,7 @@ public class TaskResourceController {
 
     // Retrieve one task belonging to a specific project.
     @GetMapping("/projects/{projectId}/tasks/{taskId}")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Get task within project", description = "Returns a task only when it belongs to the requested project.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Task returned",content=@Content(schema=@Schema(implementation=TaskResponse.class))),@ApiResponse(responseCode="400",description="Invalid project or task ID",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task missing or belongs to another project",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskResponse getProjectTask(
@@ -82,6 +86,7 @@ public class TaskResourceController {
     }
 
     @GetMapping("/tasks/{taskId}")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Get task by ID", description = "Returns one task by its identifier.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Task returned",content=@Content(schema=@Schema(implementation=TaskResponse.class))),@ApiResponse(responseCode="400",description="Invalid task ID",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task not found",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskResponse getTask(@PathVariable Long taskId) {
@@ -89,6 +94,7 @@ public class TaskResourceController {
     }
 
     @PutMapping("/tasks/{taskId}")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Replace task", description = "Replaces editable fields. The current version is required; successful updates increment it.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Task replaced",content=@Content(schema=@Schema(implementation=TaskResponse.class))),@ApiResponse(responseCode="400",description="Invalid or incomplete request",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task not found",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="409",description="Expected version is stale",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskResponse replaceTask(
@@ -100,6 +106,7 @@ public class TaskResourceController {
     }
 
     @PatchMapping("/tasks/{taskId}")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Partially update task", description = "Updates supplied fields. At least one editable field and the current version are required.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Task updated",content=@Content(schema=@Schema(implementation=TaskResponse.class))),@ApiResponse(responseCode="400",description="Invalid or empty patch",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task not found",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="409",description="Expected version is stale",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskResponse partiallyUpdateTask(
@@ -111,6 +118,7 @@ public class TaskResourceController {
     }
 
     @PatchMapping("/tasks/{taskId}/status")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Update task status", description = "Changes workflow status and increments task version.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Status updated",content=@Content(schema=@Schema(implementation=TaskResponse.class))),@ApiResponse(responseCode="400",description="Invalid status or version",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task not found",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="409",description="Expected version is stale",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskResponse updateTaskStatus(
@@ -121,6 +129,7 @@ public class TaskResourceController {
     }
 
     @PatchMapping("/tasks/{taskId}/assignee")
+    @PreAuthorize("hasAnyRole('USER','ADMIN')")
     @Operation(summary = "Update task assignee", description = "Assigns a positive user ID or sends null to unassign. Requires current task version.")
     @ApiResponses({@ApiResponse(responseCode="200",description="Assignee updated",content=@Content(schema=@Schema(implementation=TaskResponse.class))),@ApiResponse(responseCode="400",description="Invalid assignee ID or version",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task not found",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="409",description="Expected version is stale",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public TaskResponse updateTaskAssignee(
@@ -131,6 +140,7 @@ public class TaskResourceController {
     }
 
     @DeleteMapping("/tasks/{taskId}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Delete task", description = "Permanently removes the task.")
     @ApiResponses({@ApiResponse(responseCode="204",description="Task deleted"),@ApiResponse(responseCode="400",description="Invalid task ID",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class))),@ApiResponse(responseCode="404",description="Task not found",content=@Content(mediaType="application/problem+json",schema=@Schema(implementation=ProblemDetailResponse.class)))})
     public ResponseEntity<Void> deleteTask(@PathVariable Long taskId) {

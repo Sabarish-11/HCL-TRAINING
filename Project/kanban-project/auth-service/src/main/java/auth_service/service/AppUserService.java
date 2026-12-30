@@ -4,15 +4,19 @@ import auth_service.entity.AppUser;
 import auth_service.exception.DuplicateUserException;
 import auth_service.exception.InvalidUserStateException;
 import auth_service.repository.AppUserRepository;
+import auth_service.role.RoleName;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class AppUserService {
 
     private final AppUserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AppUserService(AppUserRepository userRepository) {
+    public AppUserService(AppUserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public AppUser registerUser(AppUser user) {
@@ -23,7 +27,9 @@ public class AppUserService {
             );
         }
 
-        user.setActive(false);
+        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setRole(RoleName.USER);
+        user.setActive(true);
         return userRepository.save(user);
     }
 

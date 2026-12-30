@@ -577,3 +577,24 @@ The existing API DTOs, task status and priority values, page-size limit, ascendi
 Tests were run against an isolated in-memory H2 database with Flyway disabled. The final Task Service suite passed: 19 tests, 0 failures, 0 errors, and 0 skipped. Separate PostgreSQL verification used `kanban_task_db`; Flyway applied the migration, API operations and version conflicts were verified, and task persistence after application restart was confirmed. Auth Service and `kanban_db` were not modified. Generated code and test behavior were reviewed and adjusted against the existing project tests.
 
 The Day 32 evidence is stored centrally at `Daily_Tasks/day-32-spring-data-jpa/evidence/`. Task Service screenshots are `06-task-service-postgresql-started.png`, `07-kanban-swagger-create-task.png`, `08-kanban-get-tasks.png`, `09-kanban-put-version-increment.png`, `10-kanban-stale-version-conflict.png`, `11-kanban-patch-version-increment.png`, and `12-kanban-postgres-record.png`. No separate screenshot showing the application restart was captured; restart persistence was verified separately.
+
+\## Day 37 - Authentication and Authorization
+
+**Project:** Kanban Auth Service and Task Service
+
+**AI assistance:** GitHub Copilot reviewed the existing JPA entities, repositories, role classes, controllers, test configuration, and Spring Boot versions. It implemented a database-backed user principal, BCrypt password encoding, JWT issuance and validation, Spring Security filter chains, JSON 401/403 responses, and method-level authorization while preserving existing task APIs and DTOs.
+
+**Review findings:** The existing independent services had no shared authentication. Copilot used a signed JWT with a shared environment-configured secret instead of trusting session state or database identity across service boundaries. It also identified and fixed 403 handling for `@PreAuthorize` exceptions and worker-thread security propagation in concurrent Task tests.
+
+**Validation:** Auth Service tests passed 22 tests with 0 failures, 0 errors, and 0 skipped. Task Service tests passed 25 tests with 0 failures, 0 errors, and 0 skipped. Both suites used H2 or MockMvc security contexts and did not require live PostgreSQL.
+
+\## Day 37 - Live Verification Follow-up
+
+GitHub Copilot also reviewed live startup configuration and Maven verification. PostgreSQL ports 5432 and 5433 were reachable, but no `KANBAN_*` runtime database variables were present. Live startup was attempted without inventing credentials:
+
+- Auth Service failed at Flyway startup because SCRAM password authentication had no password.
+- Task Service failed because `KANBAN_TASK_DB_USERNAME` was not configured, and its resolved username was therefore rejected.
+- No live health, registration, login, or cross-service JWT success is claimed.
+- Both attempted Maven processes were stopped; no service remains listening on ports 8081 or 8083.
+
+The complete Maven suites were rerun. Auth Service passed 22 tests and Task Service passed 26 tests, with 0 failures and 0 errors. Test secrets and H2 databases remained isolated from production configuration.

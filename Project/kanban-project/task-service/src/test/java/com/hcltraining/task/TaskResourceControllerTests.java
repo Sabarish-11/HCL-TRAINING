@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser(username = "test-user", roles = "USER")
 class TaskResourceControllerTests {
 
     @Autowired
@@ -122,6 +124,7 @@ class TaskResourceControllerTests {
     }
 
     @Test
+    @WithMockUser(username = "test-admin", roles = "ADMIN")
     void shouldCompleteTaskCrudAndUpdateWorkflow() throws Exception {
         String createRequest = """
                 {

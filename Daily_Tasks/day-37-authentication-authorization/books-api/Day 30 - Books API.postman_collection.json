@@ -1,0 +1,207 @@
+{
+  "info": {
+    "name": "Day 30 - Books API Validation",
+    "description": "Books API validation, ISBN checksums, ProblemDetail errors, JSON/XML negotiation, and partial updates.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Book",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Java Programming\",\n  \"author\": \"James Gosling\",\n  \"isbn\": \"9780134685991\",\n  \"price\": 599.00\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/books"
+      },
+      "response": []
+    },
+    {
+      "name": "2. Get All Books - JSON",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books"
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get All Books - XML",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/xml" }
+        ],
+        "url": "{{baseUrl}}/api/books"
+      },
+      "response": []
+    },
+    {
+      "name": "4. Search Books",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books?title=Java"
+      },
+      "response": []
+    },
+    {
+      "name": "5. Get Book by ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "6. Update Book - PUT",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Java Programming - Updated Edition\",\n  \"author\": \"James Gosling\",\n  \"isbn\": \"9780134685991\",\n  \"price\": 649.00\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "7. Partial Update Book - PATCH",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price\": 699.00\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "8. Get All Authors",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/authors"
+      },
+      "response": []
+    },
+    {
+      "name": "9. Get Books by Author ID",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/authors/1/books"
+      },
+      "response": []
+    },
+    {
+      "name": "10. Delete Book",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "11. Verify Deleted Book",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "response": []
+    },
+    {
+      "name": "12. Invalid Blank Required Field",
+      "request": {
+        "method": "POST",
+        "header": [{"key":"Content-Type","value":"application/json"},{"key":"Accept","value":"application/problem+json"}],
+        "body": {"mode":"raw","raw":"{\n  \"title\": \" \",\n  \"author\": \"James Gosling\",\n  \"isbn\": \"9780134685991\",\n  \"price\": 599.00\n}","options":{"raw":{"language":"json"}}},
+        "url": "{{baseUrl}}/api/books"
+      },
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Blank title returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('ProblemDetail includes title field error', function () { pm.expect(body.status).to.eql(400); pm.expect(body.fieldErrors.some(e => e.field === 'title')).to.be.true; });"]}}]
+    },
+    {
+      "name": "13. Invalid ISBN Checksum",
+      "request": {
+        "method": "POST",
+        "header": [{"key":"Content-Type","value":"application/json"}],
+        "body": {"mode":"raw","raw":"{\n  \"title\": \"Invalid ISBN example\",\n  \"author\": \"Test Author\",\n  \"isbn\": \"9780134685992\",\n  \"price\": 25.00\n}","options":{"raw":{"language":"json"}}},
+        "url": "{{baseUrl}}/api/books"
+      },
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Invalid ISBN returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('ISBN field error is present', function () { pm.expect(body.fieldErrors.some(e => e.field === 'isbn')).to.be.true; });"]}}]
+    },
+    {
+      "name": "14. Invalid Price",
+      "request": {
+        "method": "POST",
+        "header": [{"key":"Content-Type","value":"application/json"}],
+        "body": {"mode":"raw","raw":"{\n  \"title\": \"Invalid Price Example\",\n  \"author\": \"Test Author\",\n  \"isbn\": \"0306406152\",\n  \"price\": 0\n}","options":{"raw":{"language":"json"}}},
+        "url": "{{baseUrl}}/api/books"
+      },
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Non-positive price returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('Price field error is present', function () { pm.expect(body.fieldErrors.some(e => e.field === 'price')).to.be.true; });"]}}]
+    },
+    {
+      "name": "15. Valid ISBN-10 Request",
+      "request": {
+        "method": "POST",
+        "header": [{"key":"Content-Type","value":"application/json"}],
+        "body": {"mode":"raw","raw":"{\n  \"title\": \"ISBN Ten Example\",\n  \"author\": \"Test Author\",\n  \"isbn\": \"0-306-40615-2\",\n  \"price\": 25.00\n}","options":{"raw":{"language":"json"}}},
+        "url": "{{baseUrl}}/api/books"
+      },
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Valid ISBN-10 is accepted', function () { pm.response.to.have.status(201); });"]}}]
+    },
+    {
+      "name": "16. Invalid Partial Update",
+      "request": {
+        "method": "PATCH",
+        "header": [{"key":"Content-Type","value":"application/json"}],
+        "body": {"mode":"raw","raw":"{\n  \"title\": \"  \"\n}","options":{"raw":{"language":"json"}}},
+        "url": "{{baseUrl}}/api/books/1"
+      },
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Blank supplied PATCH title returns 400', function () { pm.response.to.have.status(400); });","const body = pm.response.json();","pm.test('PATCH error identifies title', function () { pm.expect(body.fieldErrors.some(e => e.field === 'title')).to.be.true; });"]}}]
+    },
+    {
+      "name": "17. Missing Book Not Found",
+      "request": {"method":"GET","header":[{"key":"Accept","value":"application/problem+json"}],"url":"{{baseUrl}}/api/books/999999"},
+      "event": [{"listen":"test","script":{"type":"text/javascript","exec":["pm.test('Missing book remains 404', function () { pm.response.to.have.status(404); });"]}}]
+    }
+  ]
+}
