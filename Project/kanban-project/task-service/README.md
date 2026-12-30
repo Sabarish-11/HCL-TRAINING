@@ -619,3 +619,21 @@ The Day 30 evidence checklist and screenshots are located at:
 ```text
 Daily_Tasks/day-30-validation-error-handling/evidence/
 ```
+
+## Day 36 - Sprint 3 Review and Swagger Demo
+
+Sprint 3 delivered the implemented Task Service REST and documentation foundation:
+
+- CRUD and project-scoped task retrieval
+- Filtering and pagination
+- Status and assignee workflow updates
+- JPA/Flyway persistence
+- Optimistic locking
+- Validation and centralized ProblemDetail responses
+- Swagger UI and OpenAPI
+- Actuator health and information endpoints
+- JUnit 5 and MockMvc coverage
+
+Use `Daily_Tasks/day-36-sprint-3-review/README.md` for the five-minute demo sequence.
+
+Project-level review, retrospective, and Sprint 4 backlog are in `Project/kanban-project/SPRINT-3-REVIEW.md`.

@@ -19,7 +19,7 @@ It includes existing endpoints and proposed endpoints for managing users, projec
 - Existing endpoints are documented based on the current source code.
 - Proposed endpoints are API design specifications and are not claimed to be implemented.
 - Auth Service currently contains user entity, repository and service-layer functionality, but no REST controller source was found.
-- Task Service currently provides health and application information endpoints. Task CRUD functionality is planned.
+- Task Service provides health, information, task CRUD, project/task retrieval, filtering, pagination, workflow updates and deletion endpoints.
 
 ---
 
@@ -52,14 +52,27 @@ Incorrect: `GET /api/v1/getTasks`
 
 The following endpoints are confirmed in the current Task Service source code.
 
-| Method | Endpoint | Purpose | Response Example | Status |
-|---|---|---|---|---|
-| GET | `/api/tasks/health` | Check Task Service health | `{"serviceName":"task-service","status":"UP"}` | 200 OK |
-| GET | `/api/tasks/info` | Retrieve application information | `{"serviceName":"task-service","activeProfile":"dev"}` | 200 OK |
-| GET | `/actuator/health` | Spring Boot health information | Actuator health response | 200 OK |
-| GET | `/actuator/info` | Spring Boot application information | Actuator info response | 200 OK |
+| Method | Endpoint | Purpose | Success |
+|---|---|---|---|
+| GET | `/api/tasks/health` | Check Task Service health | 200 |
+| GET | `/api/tasks/info` | Retrieve application information | 200 |
+| GET | `/actuator/health` | Spring Boot health information | 200 |
+| GET | `/actuator/info` | Spring Boot application information | 200 |
+| POST | `/api/v1/projects/{projectId}/tasks` | Create a task | 201 |
+| GET | `/api/v1/projects/{projectId}/tasks` | List and filter/paginate project tasks | 200 |
+| GET | `/api/v1/projects/{projectId}/tasks/{taskId}` | Retrieve a task within a project | 200 |
+| GET | `/api/v1/tasks/{taskId}` | Retrieve a task | 200 |
+| PUT | `/api/v1/tasks/{taskId}` | Replace a task | 200 |
+| PATCH | `/api/v1/tasks/{taskId}` | Partially update a task | 200 |
+| PATCH | `/api/v1/tasks/{taskId}/status` | Update task status | 200 |
+| PATCH | `/api/v1/tasks/{taskId}/assignee` | Assign or unassign a task | 200 |
+| DELETE | `/api/v1/tasks/{taskId}` | Delete a task | 204 |
 
-**Source:** `task-service/src/main/java/com/hcltraining/task/controller/TaskController.java`
+Swagger UI: `http://localhost:8083/swagger-ui/index.html`
+
+OpenAPI JSON: `http://localhost:8083/v3/api-docs`
+
+**Sources:** `task-service/src/main/java/com/hcltraining/task/controller/TaskController.java` and `TaskResourceController.java`.
 
 The Task Service response DTOs contain:
 
@@ -346,7 +359,7 @@ These are proposed API security requirements, not all confirmed as implemented.
 | Task Service controller | Implemented |
 | Task Service health endpoint | Implemented |
 | Task Service info endpoint | Implemented |
-| Task CRUD API | Planned |
+| Task CRUD API | Implemented |
 | Project APIs | Proposed |
 | Project Member APIs | Proposed |
 | Subtask APIs | Proposed |
